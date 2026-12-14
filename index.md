@@ -101,7 +101,7 @@ layout: default
   <section class="rd-dark">
     <div>
       <p class="rd-kicker">Hiring</p>
-      <h2>Hiring for CTI, threat hunting or security research?</h2>
+      <h2>Hiring for detection engineering, CTI, threat hunting or security research?</h2>
       <p>I&rsquo;m open to internships and full-time roles. Email is the fastest way to reach me.</p>
     </div>
     <div class="rd-hero-actions">

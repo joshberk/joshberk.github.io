@@ -10,8 +10,8 @@ permalink: /publications/
   XL-I2P CSET entry, Google Scholar / ORCID lines, and the DOI /
   BibTeX placeholder lines were removed 2026-10-26 (Scholar, ORCID,
   paper DOIs and BibTeX to be added when DJ Breezy supplies them).
-  Paper titles follow the mock (including its shortened Chrono-GINE
-  title); the full title is in research.md's manuscript record.
+  Paper titles follow the mock, except Chrono-GINE, which uses its full
+  title (2026-12-14) to match the resume.
 {% endcomment %}
 
 <div class="rd-wrap">
@@ -36,7 +36,7 @@ permalink: /publications/
           <div class="rd-paper">
             <span class="rd-pill rd-pill-ok">Accepted</span>
             <div>
-              <h3>Chrono-GINE: Chronological Edge-Aware GIN for I2P Behavior Modeling</h3>
+              <h3>Chrono-GINE: A Chronological Edge-Aware Graph Isomorphism Network for Self-Supervised I2P Network Behavior Modeling</h3>
               <p>Conference paper · Last author · IEEE International Conference on Smart Data, 2026.</p>
             </div>
           </div>
