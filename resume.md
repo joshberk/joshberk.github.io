@@ -112,11 +112,11 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
 
         <div class="rr-pub">
           <span class="rr-pill rr-pill-accepted">Accepted</span>
-          <p><strong>A Behavioral Temporal Graph Neural Network Framework for Detecting Botnets.</strong> <em>IEEE iThings</em>, 2026.</p>
+          <p><strong>A Behavioral Temporal Graph Neural Network Framework for Detecting Botnets.</strong> <em>IEEE iThings</em>, 2026. Second author.</p>
         </div>
         <div class="rr-pub">
           <span class="rr-pill rr-pill-accepted">Accepted</span>
-          <p><strong>Chrono-GINE: A Chronological Edge-Aware Graph Isomorphism Network for Self-Supervised I2P Network Behavior Modeling.</strong> <em>IEEE Smart Data</em>, 2026.</p>
+          <p><strong>Chrono-GINE: A Chronological Edge-Aware Graph Isomorphism Network for Self-Supervised I2P Network Behavior Modeling.</strong> <em>IEEE Smart Data</em>, 2026. Last author.</p>
         </div>
         <div class="rr-pub">
           <span class="rr-pill rr-pill-dataset">Dataset</span>
