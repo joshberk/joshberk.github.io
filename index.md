@@ -9,6 +9,8 @@ layout: default
   button links there.
   XL-I2P CSET entry removed from the Now list 2026-10-26 after the
   CSET rejection (see Publications, Research, Resume).
+  Now section Study 2 figures added 2026-12-16 (totals so far, in
+  progress; collection window not named).
 {% endcomment %}
 
 <div class="rd-wrap">
@@ -77,9 +79,9 @@ layout: default
   <section class="rd-section">
     <div class="rd-grid-2">
       <article class="rd-card">
-        <div class="rd-section-head"><h3>Now</h3><span class="rd-muted">Updated Oct 2026</span></div>
+        <div class="rd-section-head"><h3>Now</h3><span class="rd-muted">Updated Dec 2026</span></div>
         <ul class="rd-now">
-          <li><span>I2P Study 2: eepsite churn and link-graph change</span><span class="rd-status">In progress</span></li>
+          <li><span>I2P Study 2: eepsite churn and link-graph change<br><span class="rd-muted">Collecting now, so far: 35,066 eepsites tracked, 83,904 pages fetched, 2,099,820 hyperlinks mapped, 3,040,374 network observations</span></span><span class="rd-status">In progress</span></li>
           <li><span>Valdoria Votes, Part 2</span><span class="rd-status">Writing</span></li>
           <li><span>Practical Detection Engineering study</span><span class="rd-status">Studying</span></li>
         </ul>
