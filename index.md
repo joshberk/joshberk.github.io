@@ -81,7 +81,7 @@ layout: default
       <article class="rd-card">
         <div class="rd-section-head"><h3>Now</h3><span class="rd-muted">Updated Dec 2026</span></div>
         <ul class="rd-now">
-          <li><span>I2P Study 2: eepsite churn and link-graph change<br><span class="rd-muted">Collecting now, so far: 35,066 eepsites tracked, 83,904 pages fetched, 2,099,820 hyperlinks mapped, 3,040,374 network observations</span></span><span class="rd-status">In progress</span></li>
+          <li><span>I2P Study 2: eepsite churn and link-graph change<br><span class="rd-muted">Collecting now, so far: 35,085 eepsites tracked, 84,367 pages fetched, 2,119,623 hyperlinks mapped, 3,065,846 network observations</span></span><span class="rd-status">In progress</span></li>
           <li><span>Valdoria Votes, Part 2</span><span class="rd-status">Writing</span></li>
           <li><span>Practical Detection Engineering study</span><span class="rd-status">Studying</span></li>
         </ul>
