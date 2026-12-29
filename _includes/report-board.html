@@ -1,0 +1,41 @@
+{%- comment -%}
+  Interactive summary above a report: evidence diagram (when one is defined in
+  _data/evidence_diagrams.yml), timeline, ATT&CK techniques and indicators.
+  Expects report-sections.html to have run. Behaviour: assets/js/report.js.
+{%- endcomment -%}
+{%- assign diagram = site.data.evidence_diagrams[page.slug] -%}
+<section class="desk" aria-label="{{ rs_timeline_title | strip_html }}">
+  {%- if diagram -%}
+  <div class="board">
+    {%- include evidence-diagram.html diagram=diagram layout="wide" -%}
+    {%- include evidence-diagram.html diagram=diagram layout="tall" -%}
+  </div>
+  {%- endif -%}
+  <div class="rail" tabindex="0" role="region" aria-label="{{ rs_timeline_title | strip_html }}"><ol class="steps">
+    {%- for item in rs_timeline offset: 1 -%}
+      {%- assign part = item | split: "</strong>" -%}
+      {%- assign step_key = forloop.index0 | append: "" -%}
+      <li><button type="button" data-step="{{ forloop.index0 }}"{% if diagram.techniques[step_key] %} data-tech="{{ diagram.techniques[step_key] | join: ' ' }}"{% endif %} aria-pressed="{% if forloop.last %}true{% else %}false{% endif %}"><span class="mm">{{ part[0] | remove: "<strong>[" | remove: "]" }}</span><span>{{ part[1] | remove: "</li>" | remove_first: "──" | strip }}</span></button></li>
+    {%- endfor -%}
+  </ol></div>
+  <div class="evq" aria-live="polite"></div>
+  {%- if rs_attack.size > 1 -%}
+  <h2>{{ rs_attack_title }}</h2>
+  <ol class="tq">
+    {%- for row in rs_attack offset: 1 -%}
+      {%- assign cell = row | split: "</td>" -%}
+      <li><button type="button" aria-expanded="false"><span>{{ cell[0] | split: "<td>" | last }}</span><b>{{ cell[1] | split: "<td>" | last }}</b><span class="tn">{{ cell[2] | split: "<td>" | last }}</span></button><p hidden>{{ cell[3] | split: "<td>" | last }}</p></li>
+    {%- endfor -%}
+  </ol>
+  {%- endif -%}
+  {%- if rs_iocs.size > 1 -%}
+  <h2>{{ rs_iocs_title }}</h2>
+  <ul class="io">
+    {%- for row in rs_iocs offset: 1 -%}
+      {%- assign cell = row | split: "</td>" -%}
+      {%- assign indicator = cell[1] | split: "<td>" | last -%}
+      <li><button type="button" data-pv="{{ indicator | strip_html }}" aria-expanded="false"><span class="mm">{{ cell[0] | split: "<td>" | last }}</span><b>{{ indicator }}</b></button><div class="hits" hidden><p>{{ cell[2] | split: "<td>" | last }}</p><ol></ol></div></li>
+    {%- endfor -%}
+  </ul>
+  {%- endif -%}
+</section>

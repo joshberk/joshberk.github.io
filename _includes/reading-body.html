@@ -1,0 +1,8 @@
+{%- comment -%}
+  Report or article text, unchanged except that wide tables and code blocks
+  become keyboard-scrollable regions.
+  Param: html
+{%- endcomment -%}
+<div class="prose">
+{{ include.html | replace: "<table>", '<div class="tw" tabindex="0" role="region" aria-label="Table"><table>' | replace: "</table>", "</table></div>" | replace: "<th>", '<th scope="col">' | replace: '<pre class="highlight">', '<pre class="highlight" tabindex="0">' | replace: "<pre>", '<pre tabindex="0">' }}
+</div>

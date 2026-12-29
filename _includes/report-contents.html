@@ -1,0 +1,8 @@
+{%- comment -%} Contents list built from the <h2> headings. Expects rs_headings. Param: label {%- endcomment -%}
+<nav class="toc" aria-label="{{ include.label | escape }}">
+  {%- for chunk in rs_headings offset: 1 -%}
+    {%- assign toc_id = chunk | split: '"' -%}
+    {%- assign toc_title = chunk | split: "</h2>" | first | split: ">" | last -%}
+    <a href="#{{ toc_id[1] }}">{{ toc_title }}</a>
+  {%- endfor -%}
+</nav>

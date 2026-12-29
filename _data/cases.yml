@@ -1,0 +1,75 @@
+# Case files listed on /investigations/, in display order.
+# ---------------------------------------------------------------------------
+# Timeline and ATT&CK previews are not stored here: they are read from the
+# report itself (see _includes/case-preview.html), so they cannot drift.
+#
+# Fields
+#   id, date    case number and month, shown together
+#   status      label text; status_kind is "complete" or "part-of-" (colour)
+#   title, sector, summary
+#   source      id from _data/investigation_sources.yml, used by the filter
+#   tags        short facts under the summary
+#   url, cta    main button
+#   preview     true shows the report's techniques and timeline
+#   parts       for a series: title, url and reading time of each part
+
+- id: CASE-2026-001
+  date: Aug 2026
+  status: Complete
+  status_kind: complete
+  title: Inside Flare Darkroom
+  sector: Dark-web intelligence · 3-part series
+  summary: From initial access brokers to the ransomware and credential economy, ending in cross-forum correlation and simulated threat-actor engagement.
+  source: flare-darkroom
+  tags: ["Flare Darkroom", "31 min total"]
+  url: /investigations/flare-darkroom/initial-access-credential-exposure/
+  cta: Start with Part 1
+  parts:
+    - title: Part 1 · From initial access to credential exposure
+      url: /investigations/flare-darkroom/initial-access-credential-exposure/
+      time: 9 min
+    - title: Part 2 · Following the ransomware and credential economy
+      url: /investigations/flare-darkroom/ransomware-credential-economy/
+      time: 8 min
+    - title: Part 3 · Cross-forum intelligence and simulated engagement
+      url: /investigations/flare-darkroom/cross-forum-intelligence/
+      time: 14 min
+
+- id: CASE-2026-004
+  date: Jun 2026
+  status: Part 1 of 2
+  status_kind: part-of-
+  title: Valdoria Votes
+  sector: Public sector / elections · APT campaign
+  summary: An election-themed APT campaign, tracked through its infrastructure.
+  source: kc7-cyber
+  tags: ["KC7 Cyber", "7 ATT&CK techniques", "8 min"]
+  url: /investigations/valdoria-votes/
+  cta: Read Part 1
+  preview: true
+
+- id: CASE-2026-003
+  date: Jun 2026
+  status: Complete
+  status_kind: complete
+  title: Solvi Systems
+  sector: Energy / ICS · Supply-chain espionage
+  summary: "A supply-chain intrusion into an industrial control systems operator: 470 C2 connections traced across 38 endpoints."
+  source: kc7-cyber
+  tags: ["KC7 Cyber", "8 ATT&CK techniques", "11 min"]
+  url: /investigations/solvi-systems/
+  cta: Read the report
+  preview: true
+
+- id: CASE-2026-002
+  date: Jun 2026
+  status: Complete
+  status_kind: complete
+  title: Inside Encryptodera
+  sector: Financial services · Insider threat → AD ransomware
+  summary: "An insider-threat case escalating to Active Directory ransomware: 306 endpoints and a 27-day exfiltration window."
+  source: kc7-cyber
+  tags: ["KC7 Cyber", "8 ATT&CK techniques", "9 min"]
+  url: /investigations/inside-encryptodera/
+  cta: Read the report
+  preview: true

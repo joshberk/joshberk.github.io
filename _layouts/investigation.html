@@ -1,5 +1,6 @@
 ---
 layout: default
+scripts: [report]
 ---
 
 {%- comment -%}
@@ -9,127 +10,98 @@ layout: default
   against _data/investigation_sources.yml for the header label, the Source row,
   and the Environment default. Multi-part investigations add `series` / `part`
   and pick up series navigation automatically.
+
+  The timeline, ATT&CK techniques, indicators and contents list are read from
+  the report text by report-sections.html. A report without those sections
+  gets the plain reading layout.
 {%- endcomment -%}
 {%- assign inv_source = site.data.investigation_sources | where: "id", page.source | first -%}
 {%- assign series_parts = site.investigations | where: "series", page.series -%}
 {%- assign series_total = series_parts.size -%}
 
 {% if page.status == 'Coming Soon' %}
-  <article class="post post-coming-soon">
-    <header class="post-header">
-      {% if inv_source %}
-        {% include investigation-source.html source=page.source %}
-      {% else %}
-        <p class="eyebrow">Investigation</p>
-      {% endif %}
-      <h1 class="post-title">{{ page.title | escape }}</h1>
-      <div class="investigation-meta">
-        {% if page.sector %}<span class="im-chip"><span class="im-key">Sector</span> {{ page.sector | escape }}</span>{% endif %}
-        {% if page.threat_type %}<span class="im-chip"><span class="im-key">Threat</span> {{ page.threat_type | escape }}</span>{% endif %}
-        <span class="im-chip"><span class="im-key">Status</span> In Progress</span>
-      </div>
-    </header>
-    <div class="coming-soon-panel">
-      <span class="coming-soon-badge">Coming Soon</span>
-      <p class="coming-soon-status">Status: Investigation in Progress</p>
-      {% if page.description %}<p class="post-description">{{ page.description | escape }}</p>{% endif %}
-      <p>This investigation is still in progress. The full report will be published here once it is complete.</p>
-      <a href="{{ '/investigations/' | relative_url }}" class="btn btn-outline">← Back to Investigations</a>
-    </div>
-  </article>
+<article>
+  <header class="rh">
+    {% if inv_source %}{% include investigation-source.html source=page.source %}{% else %}<p class="kick">Investigation</p>{% endif %}
+    <h1>{{ page.title | escape }}</h1>
+    <dl class="chips">
+      {% if page.sector %}<div><dt>Sector</dt><dd>{{ page.sector | escape }}</dd></div>{% endif %}
+      {% if page.threat_type %}<div><dt>Threat</dt><dd>{{ page.threat_type | escape }}</dd></div>{% endif %}
+      <div><dt>Status</dt><dd>In Progress</dd></div>
+    </dl>
+  </header>
+  <div class="sheet nn"><div class="doc">
+    <aside class="notice" role="note"><strong>Coming Soon</strong><p>Status: Investigation in Progress</p></aside>
+    {% if page.description %}<p class="rd">{{ page.description | escape }}</p>{% endif %}
+    <p>This investigation is still in progress. The full report will be published here once it is complete.</p>
+    <p class="back"><a href="{{ '/investigations/' | relative_url }}" class="btn">← Back to Investigations</a></p>
+  </div></div>
+</article>
 {% else %}
-  {% assign words = content | number_of_words %}
-  {% assign reading_time = words | divided_by: 200 %}
-  {% if reading_time < 1 %}{% assign reading_time = 1 %}{% endif %}
-
-  <article class="post investigation">
-    <header class="post-header">
-      {% if page.series and page.part and series_total > 1 %}
-        {% capture series_kind %}Investigation Series · Part {{ page.part }} of {{ series_total }}{% endcapture %}
-      {% else %}
-        {% assign series_kind = "Investigation" %}
-      {% endif %}
-
-      {% if inv_source %}
-        {% include investigation-source.html source=page.source kind=series_kind %}
-      {% else %}
-        <p class="eyebrow">{{ series_kind }}</p>
-      {% endif %}
-
-      <h1 class="post-title">{{ page.title | escape }}</h1>
-
-      <div class="investigation-meta">
-        {% if page.sector %}<span class="im-chip"><span class="im-key">Sector</span> {{ page.sector | escape }}</span>{% endif %}
-        {% if page.threat_type %}<span class="im-chip"><span class="im-key">Threat</span> {{ page.threat_type | escape }}</span>{% endif %}
-        {% if page.attack_count %}<span class="im-chip"><span class="im-key">ATT&CK</span> {{ page.attack_count }} techniques</span>{% endif %}
-        {% if page.status %}<span class="im-chip"><span class="im-key">Status</span> {{ page.status | escape }}</span>{% endif %}
-        {% if page.confidence %}<span class="im-chip"><span class="im-key">Confidence</span> {{ page.confidence | escape }}</span>{% endif %}
-        <span class="im-chip"><span class="im-key">Read</span> {{ reading_time }} min</span>
-      </div>
-
-      {% if page.topics %}
-        <div class="ic-tags">
-          {% for topic in page.topics %}<span class="ic-tag">{{ topic | escape }}</span>{% endfor %}
-        </div>
-      {% elsif page.tags %}
-        <div class="ic-tags">
-          {% for tag in page.tags %}<span class="ic-tag">{{ tag | escape }}</span>{% endfor %}
-        </div>
-      {% endif %}
-
-      {% if page.source_name %}
-        <p class="post-attribution">
-          Based on a scenario from
-          {% if page.source_url %}<a href="{{ page.source_url | escape }}" target="_blank" rel="noopener noreferrer">{{ page.source_name | escape }}</a>{% else %}{{ page.source_name | escape }}{% endif %}. The investigation and write-up are my own.
-        </p>
-      {% endif %}
-    </header>
-
-    {% if page.report_notice %}
-    <aside class="report-status-notice" role="note" aria-label="Report status">
-      <span class="rsn-label">Report Status</span>
-      <p>{{ page.report_notice }}</p>
-    </aside>
+{% assign words = content | number_of_words %}
+{% assign reading_time = words | divided_by: 200 %}
+{% if reading_time < 1 %}{% assign reading_time = 1 %}{% endif %}
+{% if page.series and page.part and series_total > 1 %}
+  {% capture series_kind %}Investigation Series · Part {{ page.part }} of {{ series_total }}{% endcapture %}
+{% else %}
+  {% assign series_kind = "Investigation" %}
+{% endif %}
+{% include report-sections.html html=content %}
+<article class="report">
+  <div class="rbar" aria-hidden="true"><i></i></div>
+  <header class="rh">
+    {% if inv_source %}{% include investigation-source.html source=page.source kind=series_kind %}{% else %}<p class="kick">{{ series_kind }}</p>{% endif %}
+    <h1>{{ page.title | escape }}</h1>
+    {% if page.source_name %}
+    <p class="rd attr">Based on a scenario from {% if page.source_url %}<a href="{{ page.source_url | escape }}" target="_blank" rel="noopener noreferrer">{{ page.source_name | escape }}</a>{% else %}{{ page.source_name | escape }}{% endif %}. The investigation and write-up are my own.</p>
     {% endif %}
+    <dl class="chips">
+      {% if page.sector %}<div><dt>Sector</dt><dd>{{ page.sector | escape }}</dd></div>{% endif %}
+      {% if page.threat_type %}<div><dt>Threat</dt><dd>{{ page.threat_type | escape }}</dd></div>{% endif %}
+      {% if page.attack_count %}<div><dt>ATT&amp;CK</dt><dd>{{ page.attack_count }} techniques</dd></div>{% endif %}
+      {% if page.status %}<div><dt>Status</dt><dd>{{ page.status | escape }}</dd></div>{% endif %}
+      {% if page.confidence %}<div><dt>Confidence</dt><dd>{{ page.confidence | escape }}</dd></div>{% endif %}
+      <div><dt>Read</dt><dd>{{ reading_time }} min</dd></div>
+    </dl>
+    {% assign labels = page.topics | default: page.tags %}
+    {% if labels.size > 0 %}<p class="tags">{% for label in labels %}<span>{{ label | escape }}</span>{% endfor %}</p>{% endif %}
+  </header>
 
-    {% if page.report_pdf %}
-    <p class="report-download">
-      <a class="btn btn-outline btn-sm" href="{{ page.report_pdf | relative_url }}" download>Download the full report (PDF)</a>
-    </p>
-    {% endif %}
+  {% if rs_timeline.size > 1 %}{% include report-board.html %}{% endif %}
 
-    <aside class="investigation-card-meta" aria-label="Investigation metadata">
-      <p class="activity-label">Investigation metadata</p>
-      <dl class="meta-dl">
-        <div><dt>Investigation Type</dt><dd>{{ page.investigation_type | default: "Scenario-Based Investigation" }}</dd></div>
-        {% if inv_source %}<div><dt>Source</dt><dd>{{ inv_source.name | escape }}</dd></div>{% endif %}
-        <div><dt>Environment</dt><dd>{{ page.environment | default: inv_source.environment | default: "KC7 Cyber" }}</dd></div>
-        <div><dt>Analyst</dt><dd>{{ page.analyst | default: "Joshua Berkoh" }}</dd></div>
-        <div><dt>Status</dt><dd>{{ page.status | default: "Completed" }}</dd></div>
-        {% if page.report_part %}<div><dt>Report</dt><dd>{{ page.report_part }}</dd></div>{% endif %}
-        <div><dt>Primary Tools</dt><dd>{{ page.tools | default: "KQL · Azure Data Explorer · OSINT" }}</dd></div>
-        <div><dt>Framework</dt><dd>{{ page.framework | default: "MITRE ATT&CK" }}</dd></div>
-        <div><dt>Report Version</dt><dd>{{ page.report_version | default: "1.0" }}</dd></div>
-      </dl>
-    </aside>
+  <div class="sheet{% unless rs_iocs.size > 1 %} nn{% endunless %}">
+    {% include report-contents.html label=page.title %}
+    <div class="doc">
+      {% if page.report_notice %}
+      <aside class="notice" role="note" aria-label="Report status"><strong>Report Status</strong><p>{{ page.report_notice }}</p></aside>
+      {% endif %}
+      {% if page.report_pdf %}
+      <p><a class="btn" href="{{ page.report_pdf | relative_url }}" download>Download the full report (PDF)</a></p>
+      {% endif %}
 
-    <div class="post-content">
-      {{ content }}
+      <aside class="meta" aria-label="Investigation metadata">
+        <p class="ml">Investigation metadata</p>
+        <dl>
+          <div><dt>Investigation Type</dt><dd>{{ page.investigation_type | default: "Scenario-Based Investigation" }}</dd></div>
+          {% if inv_source %}<div><dt>Source</dt><dd>{{ inv_source.name | escape }}</dd></div>{% endif %}
+          <div><dt>Environment</dt><dd>{{ page.environment | default: inv_source.environment | default: "KC7 Cyber" }}</dd></div>
+          <div><dt>Analyst</dt><dd>{{ page.analyst | default: "Joshua Berkoh" }}</dd></div>
+          <div><dt>Status</dt><dd>{{ page.status | default: "Completed" }}</dd></div>
+          {% if page.report_part %}<div><dt>Report</dt><dd>{{ page.report_part }}</dd></div>{% endif %}
+          <div><dt>Primary Tools</dt><dd>{{ page.tools | default: "KQL · Azure Data Explorer · OSINT" }}</dd></div>
+          <div><dt>Framework</dt><dd>{{ page.framework | default: "MITRE ATT&amp;CK" }}</dd></div>
+          <div><dt>Report Version</dt><dd>{{ page.report_version | default: "1.0" }}</dd></div>
+        </dl>
+      </aside>
+
+      {% include reading-body.html html=content %}
+
+      {% if page.simulation_note %}
+      <aside class="notice" role="note" aria-label="Training environment notice"><strong>Training Environment</strong><p>{{ page.simulation_note }}</p></aside>
+      {% endif %}
+      {% if page.series and page.part %}{% include series-nav.html series=page.series current=page.url %}{% endif %}
+      <p class="back"><a href="{{ '/investigations/' | relative_url }}" class="btn">← Back to Investigations</a></p>
     </div>
-
-    {% if page.simulation_note %}
-    <aside class="simulation-note" role="note" aria-label="Training environment notice">
-      <span class="sn-label">Training Environment</span>
-      <p>{{ page.simulation_note }}</p>
-    </aside>
-    {% endif %}
-
-    {% if page.series and page.part %}
-      {% include series-nav.html series=page.series current=page.url %}
-    {% endif %}
-
-    <footer class="post-footer">
-      <a href="{{ '/investigations/' | relative_url }}" class="btn btn-outline">← Back to Investigations</a>
-    </footer>
-  </article>
+  </div>
+</article>
 {% endif %}

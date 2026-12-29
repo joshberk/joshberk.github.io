@@ -1,0 +1,39 @@
+{%- comment -%}
+  Reads a rendered report and picks out its structured sections by heading.
+  Outputs nothing; sets these variables for the including template:
+
+    rs_timeline, rs_timeline_title      list items of "Incident Timeline"
+    rs_attack, rs_attack_title          rows of "MITRE ATT&CK Matrix Mapping"
+    rs_iocs, rs_iocs_title              rows of "Consolidated Indicators of Compromise"
+    rs_headings                         every <h2> chunk, for the contents list
+
+  A report without one of these sections simply leaves that variable empty and
+  gets the plain reading layout. Nothing is inferred or filled in.
+  Param: html
+{%- endcomment -%}
+{%- assign rs_timeline = "" | split: "" -%}
+{%- assign rs_attack = rs_timeline -%}
+{%- assign rs_iocs = rs_timeline -%}
+{%- assign rs_headings = include.html | split: "<h2 id=" -%}
+{%- for chunk in rs_headings offset: 1 -%}
+  {%- assign rs_id = chunk | split: '"' -%}
+  {%- assign rs_id = rs_id[1] -%}
+  {%- assign rs_after = chunk | split: "</h2>" -%}
+  {%- assign rs_title = rs_after[0] | split: ">" -%}
+  {%- assign rs_title = rs_title | last -%}
+  {%- if rs_id contains "incident-timeline" -%}
+    {%- assign rs_timeline_title = rs_title -%}
+    {%- assign rs_body = rs_after[1] | split: "</ul>" -%}
+    {%- assign rs_timeline = rs_body[0] | split: "<li>" -%}
+  {%- elsif rs_id contains "mitre-attck-matrix" -%}
+    {%- assign rs_attack_title = rs_title -%}
+    {%- assign rs_body = rs_after[1] | split: "</tbody>" -%}
+    {%- assign rs_body = rs_body[0] | split: "<tbody>" -%}
+    {%- assign rs_attack = rs_body[1] | split: "<tr>" -%}
+  {%- elsif rs_id contains "indicators-of-compromise" -%}
+    {%- assign rs_iocs_title = rs_title -%}
+    {%- assign rs_body = rs_after[1] | split: "</tbody>" -%}
+    {%- assign rs_body = rs_body[0] | split: "<tbody>" -%}
+    {%- assign rs_iocs = rs_body[1] | split: "<tr>" -%}
+  {%- endif -%}
+{%- endfor -%}

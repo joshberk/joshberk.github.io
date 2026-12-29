@@ -1,91 +1,60 @@
 ---
 layout: default
 math: true
+scripts: [report]
 ---
 
+{%- capture attribution -%}
+{% if page.source_name %}
+<p class="rd attr">Based on a scenario from {% if page.source_url %}<a href="{{ page.source_url | escape }}" target="_blank" rel="noopener noreferrer">{{ page.source_name | escape }}</a>{% else %}{{ page.source_name | escape }}{% endif %}. The investigation and write-up are my own.</p>
+{% endif %}
+{%- endcapture -%}
 {% if page.status == 'Coming Soon' %}
-  <article class="post post-coming-soon">
-    <header class="post-header">
-      <h1 class="post-title">{{ page.title | escape }}</h1>
-      <div class="post-meta">
-        {% if page.discipline %}
-          <span class="post-discipline">{{ page.discipline | escape }}</span>
-        {% endif %}
-        {% if page.type %}
-          <span class="post-type">{{ page.type | escape }}</span>
-        {% endif %}
-      </div>
-      {% if page.source_name %}
-        <p class="post-attribution">
-          Based on a scenario from
-          {% if page.source_url %}
-            <a href="{{ page.source_url | escape }}" target="_blank" rel="noopener noreferrer">{{ page.source_name | escape }}</a>{% else %}{{ page.source_name | escape }}{% endif %}. The investigation and write-up are my own.
-        </p>
-      {% endif %}
-    </header>
-
-    <div class="coming-soon-panel">
-      <span class="coming-soon-badge">Coming Soon</span>
-      <p class="coming-soon-status">Status: Investigation in Progress</p>
-      {% if page.description %}
-        <p class="post-description">{{ page.description | escape }}</p>
-      {% endif %}
-      <p>This investigation is still in progress. The full report will be published here once it is complete.</p>
-      <a href="/blog/" class="btn btn-outline">← Back to Blog</a>
-    </div>
-  </article>
+<article>
+  <header class="rh">
+    <h1>{{ page.title | escape }}</h1>
+    <p class="pmeta">{% if page.discipline %}<span>{{ page.discipline | escape }}</span> {% endif %}{% if page.type %}<span>{{ page.type | escape }}</span>{% endif %}</p>
+    {{ attribution }}
+  </header>
+  <div class="sheet nn"><div class="doc">
+    <aside class="notice" role="note"><strong>Coming Soon</strong><p>Status: Investigation in Progress</p></aside>
+    {% if page.description %}<p class="rd">{{ page.description | escape }}</p>{% endif %}
+    <p>This investigation is still in progress. The full report will be published here once it is complete.</p>
+    <p class="back"><a href="/blog/" class="btn">← Back to Blog</a></p>
+  </div></div>
+</article>
 {% else %}
-  {% assign words = content | number_of_words %}
-  {% assign reading_time = words | divided_by: 200 %}
-  {% if reading_time < 1 %}{% assign reading_time = 1 %}{% endif %}
-
-  <article class="post">
-    <header class="post-header">
-      <h1 class="post-title">{{ page.title | escape }}</h1>
-      <div class="post-meta">
-        <time datetime="{{ page.date | date_to_xmlschema }}">
-          {{ page.date | date: "%B %d, %Y" }}
-        </time>
-        <span class="reading-time" aria-label="{{ reading_time }} minute read">· {{ reading_time }} min read</span>
-        {% if page.discipline %}
-          <span class="post-discipline">{{ page.discipline | escape }}</span>
-        {% endif %}
-        {% if page.type %}
-          <span class="post-type">{{ page.type | escape }}</span>
-        {% endif %}
-        {% if page.categories %}
-          <div class="post-categories">
-            {% for category in page.categories %}
-              <span class="category">{{ category | escape }}</span>
-            {% endfor %}
-          </div>
-        {% endif %}
-      </div>
-      {% if page.description %}
-        <p class="post-description">{{ page.description | escape }}</p>
+{% assign words = content | number_of_words %}
+{% assign reading_time = words | divided_by: 200 %}
+{% if reading_time < 1 %}{% assign reading_time = 1 %}{% endif %}
+{% include report-sections.html html=content %}
+<article class="report">
+  <div class="rbar" aria-hidden="true"><i></i></div>
+  <header class="rh">
+    <h1>{{ page.title | escape }}</h1>
+    <p class="pmeta">
+      <time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%B %d, %Y" }}</time>
+      <span>· {{ reading_time }} min read</span>
+      {% if page.discipline %}<span>{{ page.discipline | escape }}</span>{% endif %}
+      {% if page.type %}<span>{{ page.type | escape }}</span>{% endif %}
+      {% for category in page.categories %}<span>{{ category | escape }}</span>{% endfor %}
+    </p>
+    {% if page.description %}<p class="pdesc">{{ page.description | escape }}</p>{% endif %}
+    {{ attribution }}
+  </header>
+  <div class="sheet nn">
+    {% include report-contents.html label=page.title %}
+    <div class="doc">
+      {% include reading-body.html html=content %}
+      {% assign has_prev = false %}{% if page.previous.url and page.previous.status != 'Coming Soon' %}{% assign has_prev = true %}{% endif %}
+      {% assign has_next = false %}{% if page.next.url and page.next.status != 'Coming Soon' %}{% assign has_next = true %}{% endif %}
+      {% if has_prev or has_next %}
+      <nav class="series-pager" aria-label="More posts">
+        {% if has_prev %}<a href="{{ page.previous.url | relative_url | escape }}">&laquo; {{ page.previous.title | escape }}</a>{% endif %}
+        {% if has_next %}<a href="{{ page.next.url | relative_url | escape }}">{{ page.next.title | escape }} &raquo;</a>{% endif %}
+      </nav>
       {% endif %}
-      {% if page.source_name %}
-        <p class="post-attribution">
-          Based on a scenario from
-          {% if page.source_url %}
-            <a href="{{ page.source_url | escape }}" target="_blank" rel="noopener noreferrer">{{ page.source_name | escape }}</a>{% else %}{{ page.source_name | escape }}{% endif %}. The investigation and write-up are my own.
-        </p>
-      {% endif %}
-    </header>
-
-    <div class="post-content">
-      {{ content }}
     </div>
-
-    <footer class="post-footer">
-      <div class="post-navigation">
-        {% if page.previous.url and page.previous.status != 'Coming Soon' %}
-          <a class="prev-post" href="{{ page.previous.url | relative_url | escape }}">&laquo; {{ page.previous.title | escape }}</a>
-        {% endif %}
-        {% if page.next.url and page.next.status != 'Coming Soon' %}
-          <a class="next-post" href="{{ page.next.url | relative_url | escape }}">{{ page.next.title | escape }} &raquo;</a>
-        {% endif %}
-      </div>
-    </footer>
-  </article>
+  </div>
+</article>
 {% endif %}
