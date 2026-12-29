@@ -1,12 +1,15 @@
 /* Checks a built copy of the site served at BASE (default http://localhost:4000).
-     node test/site.js [pages|behaviour|accessibility|relationships|all]
-   BROWSER=firefox or webkit runs the same checks in another engine. */
+     node test/site.js [pages|behaviour|overlap|accessibility|relationships|all]
+   BROWSER=firefox or webkit runs the same checks in another engine. WebKit follows the
+   policy's upgrade-insecure-requests on localhost too, so give it an https BASE. */
 const playwright = require('playwright');
 const fs = require('fs'), path = require('path');
 const BASE = process.env.BASE || 'http://localhost:4000';
+const LOCAL_TLS = /^https:\/\/localhost\b/.test(BASE); // a self-signed certificate, for WebKit
 const ENGINE = process.env.BROWSER || 'chromium';
 const part = process.argv[2] || 'all';
 const WIDTHS = [320, 360, 390, 430, 768, 980, 981, 1024, 1280, 1440, 1920, 2560];
+const PHONES = [320, 360, 375, 390, 393, 430];
 const OUTSIDE = /googletagmanager|google-analytics|jsdelivr/;
 
 let passed = 0; const failed = [];
@@ -19,7 +22,7 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
 
   /* a page that records script errors, policy violations and failed local requests */
   const open = async (url, options = {}, theme) => {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ignoreHTTPSErrors: LOCAL_TLS, ...options });
     await context.route(OUTSIDE, r => r.abort());
     if (theme) await context.addInitScript(t => { if (!sessionStorage.set) { localStorage.setItem('theme', t); sessionStorage.set = 1; } }, theme);
     const page = await context.newPage();
@@ -471,6 +474,78 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           await done(page);
         })
       ]);
+    },
+
+    /* phones, both themes, normal and enlarged text: no text on top of other text, cut off, or outside its box;
+       captions clear of the graph; header and menu in place */
+    async overlap() {
+      const measure = async zoom => {
+        const all = [...document.querySelectorAll('body *')].filter(e => !e.closest('script,style,noscript,svg,.vh,.sr-only,.skip') && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
+        all.forEach(e => { e.size0 = e.size0 || parseFloat(getComputedStyle(e).fontSize); });
+        all.forEach(e => zoom === 1 ? e.style.removeProperty('font-size') : e.style.setProperty('font-size', e.size0 * zoom + 'px', 'important'));
+        await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const view = document.documentElement.clientWidth, lines = [], overlaps = [], cut = [], outside = [], header = [];
+        for (const e of all) {
+          if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+          const style = getComputedStyle(e), half = parseFloat(style.fontSize) * 0.36, seen = { l: -1e9, r: 1e9, t: -1e9, b: 1e9 }, hide = { ...seen };
+          if (style.textOverflow === 'ellipsis' && e.scrollWidth > e.clientWidth + 1) cut.push(e.textContent.trim().slice(0, 40) + ' (ellipsis)');
+          let scroller = false, own = e;
+          while (getComputedStyle(own).display.startsWith('inline') && !/inline-(block|flex|grid)/.test(getComputedStyle(own).display) || getComputedStyle(own).display === 'contents') own = own.parentElement;
+          const trim = (box, q) => { box.l = Math.max(box.l, q.left); box.r = Math.min(box.r, q.right); box.t = Math.max(box.t, q.top); box.b = Math.min(box.b, q.bottom); };
+          for (let a = e; a && a !== document.body; a = a.parentElement) {
+            const o = getComputedStyle(a), how = o.overflowX + o.overflowY;
+            if (how === 'visiblevisible') continue;
+            trim(seen, a.getBoundingClientRect());
+            if (/auto|scroll/.test(how)) scroller = true; else if (!scroller) trim(hide, a.getBoundingClientRect());
+          }
+          const box = own.getBoundingClientRect(), roll = /auto|scroll/.test(getComputedStyle(own).overflowX);
+          for (const n of e.childNodes) if (n.nodeType === 3 && n.data.trim()) {
+            const range = document.createRange(); range.selectNodeContents(n);
+            for (const q of range.getClientRects()) {
+              const m = (q.top + q.bottom) / 2, one = { l: q.left, r: q.right, t: m - half, b: m + half, s: n.data.trim().slice(0, 30) };
+              if (one.r - one.l < 2) continue;
+              const name = one.s + ' in ' + own.tagName.toLowerCase() + (own.className ? '.' + own.className : '') + ' of ' + (own.parentElement.className || own.parentElement.tagName);
+              if (one.l < hide.l - 1 || one.r > hide.r + 1 || one.t < hide.t - 1 || one.b > hide.b + 1) cut.push(name);
+              if (!scroller && (one.r > view + 1 || one.l < -1) || !roll && (one.r > box.right + 1.5 || one.l < box.left - 1.5 || one.b > box.bottom + 1.5 || one.t < box.top - 1.5)) outside.push(name);
+              const vis = { ...one, l: Math.max(one.l, seen.l), r: Math.min(one.r, seen.r), t: Math.max(one.t, seen.t), b: Math.min(one.b, seen.b) };
+              if (vis.r - vis.l > 2 && vis.b - vis.t > 2) lines.push(vis);
+            }
+          }
+        }
+        lines.forEach((a, i) => { for (const b of lines.slice(i + 1)) if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1.5) overlaps.push(a.s + ' / ' + b.s); });
+        const cap = document.querySelector('.nh-n .cap'), graph = document.querySelector('.nh-n canvas');
+        if (cap && cap.getBoundingClientRect().top < graph.getBoundingClientRect().bottom - 1) overlaps.push('caption on the graph');
+        if (document.documentElement.scrollWidth > view) outside.push('page scrolls sideways by ' + (document.documentElement.scrollWidth - view));
+
+        /* header: stuck to the top, everything inside it, clear of the page, menu directly below and reachable */
+        const rect = s => document.querySelector(s).getBoundingClientRect(), bar = () => rect('.bar'), toggle = document.getElementById('navToggle');
+        const need = (good, what) => { if (!good) header.push(what); };
+        const inside = () => { const h = bar(); for (const s of ['.jb', '.bt b', '.bt i', '#navToggle']) { const q = rect('.bar ' + s); need(q.top >= h.top - 1 && q.bottom <= h.bottom + 1 && q.left >= 0 && q.right <= view, s + ' leaves the header'); } need(rect('.bar .bt').right <= rect('#navToggle').left + 1, 'name runs into the menu button'); };
+        scrollTo({ top: 0, behavior: 'instant' });
+        need(Math.abs(bar().top) < 1, 'not at the top'); inside();
+        need(rect('main').top >= bar().bottom - 1, 'covers the page start');
+        scrollTo({ top: 900, behavior: 'instant' });
+        need(Math.abs(bar().top) < 1, 'does not stay at the top'); inside();
+        need(bar().height <= parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop), 'taller than the space kept for jumps');
+        toggle.click();
+        const nav = document.getElementById('nav'), panel = nav.getBoundingClientRect();
+        need(Math.abs(panel.top - bar().bottom) <= 2, 'menu does not start below the header');
+        need(panel.bottom <= innerHeight + 1 || /auto|scroll/.test(getComputedStyle(nav).overflowY), 'end of the menu cannot be reached');
+        for (const a of nav.children) { const q = a.getBoundingClientRect(); need(!q.width || q.left >= 0 && q.right <= view && a.scrollWidth <= a.clientWidth + 1, 'menu item cut off'); }
+        toggle.click(); scrollTo({ top: 0, behavior: 'instant' });
+        const few = list => [...new Set(list)].slice(0, 6);
+        return { lines: lines.length, overlaps: few(overlaps), cut: few(cut), outside: few(outside), header: few(header) };
+      };
+      const jobs = pages.filter(p => /^\/(research|publications|investigations)\//.test(p)).flatMap(url => PHONES.flatMap(width => ['dark', 'light'].map(theme => ({ url, width, theme }))));
+      await pool(jobs, 5, async ({ url, width, theme }) => {
+        const page = await open(url, { viewport: { width, height: 844 }, ...(ENGINE === 'firefox' ? {} : { isMobile: true }), hasTouch: true, reducedMotion: 'reduce' }, theme);
+        await page.evaluate(() => document.fonts.ready);
+        for (const zoom of [1, 1.5, 2]) {
+          const found = await page.evaluate(measure, zoom), at = `${url} ${width}px ${theme} text x${zoom}`;
+          for (const kind of ['overlaps', 'cut', 'outside', 'header']) ok(found.lines > 20 && !found[kind].length, `${kind}: none on ${at}`, found[kind]);
+        }
+        await done(page);
+      });
     },
 
     /* axe-core, WCAG 2.2 A and AA rules, both themes, desktop and phone */

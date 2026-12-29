@@ -74,14 +74,21 @@
     --pad-top: 80px;
   }
   .jb {
-    width: 46px;
-    height: 38px;
+    flex: none;
+    width: auto;
+    min-width: 46px;
+    padding: 0 4px;
+    height: auto;
+    min-height: 38px;
     font-size: 20px;
   }
   .brand {
     gap: 12px;
+    min-width: 0;
   }
   .bt {
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding-left: 12px;
   }
   .bt b {
@@ -92,12 +99,16 @@
     font-size: 12px;
     letter-spacing: 0;
     margin-top: 3px;
-    white-space: nowrap;
   }
+  // Grows with enlarged text; main.js passes the height on when it does.
   .bar {
     gap: 8px;
+    height: auto;
+    min-height: var(--hh);
+    padding-block: 6px;
   }
   .nav-toggle {
+    flex: none;
     display: grid;
     place-items: center;
     width: 48px;
@@ -109,6 +120,8 @@
     position: absolute;
     inset: 100% 0 auto;
     background: var(--sf);
+    max-height: calc(100vh - var(--bar, var(--hh)));
+    overflow-y: auto;
     border-bottom: 1px solid var(--rule);
     padding: 10px var(--g) 20px;
     font-size: 21px;
@@ -132,6 +145,13 @@
   #nav .theme-toggle {
     border: 0;
     font-size: 18px;
+  }
+  // A long word breaks only when it would otherwise leave its box.
+  main {
+    overflow-wrap: anywhere;
+  }
+  main table {
+    overflow-wrap: break-word;
   }
   h1 {
     font-size: clamp(33px, 9.2vw, 58px);
@@ -292,19 +312,22 @@
   .nh-t {
     padding: 34px var(--g) 8px 0;
   }
+  // The caption sits under the graph, never on top of its lines.
   .nh-n {
     min-height: 0;
-    aspect-ratio: 1/0.62;
     margin-left: calc(var(--g) * -1);
   }
   .nh-n canvas {
-    inset: 0;
+    position: static;
+    display: block;
     width: 100%;
+    height: auto;
+    aspect-ratio: 1/0.55;
   }
   .nh-n .cap {
-    left: var(--g);
-    right: var(--g);
-    bottom: 8px;
+    position: static;
+    padding: 8px var(--g) 14px;
+    background: none;
     text-align: left;
     width: auto;
   }
@@ -486,13 +509,24 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .tq button {
-    grid-template-columns: 104px 1fr;
+    display: flex;
+    flex-wrap: wrap;
+    align-content: start;
     gap: 1px 12px;
     align-items: baseline;
     min-height: 48px;
   }
   .tq button > span:first-child {
-    grid-column: 1/-1;
+    flex: 0 0 100%;
+  }
+  .tq b {
+    flex: none;
+    min-width: 104px;
+  }
+  .tq .tn {
+    flex: 1 1 auto;
+    width: min-content;
+    overflow-wrap: break-word;
   }
   .sheet,
   .nn {
@@ -568,8 +602,8 @@
   .hero-n .field {
     aspect-ratio: 1/0.55;
   }
-  .nh-n {
-    aspect-ratio: 1/0.42;
+  .nh-n canvas {
+    aspect-ratio: 1/0.38;
   }
   .me {
     grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
@@ -586,12 +620,8 @@
   }
 }
 @media (max-width: 374px) {
-  .bt i {
-    white-space: normal;
-    font-size: 12px;
-  }
   .jb {
-    width: 42px;
+    min-width: 42px;
   }
 }
 @media print {

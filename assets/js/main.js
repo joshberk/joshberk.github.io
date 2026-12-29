@@ -57,6 +57,16 @@
     addEventListener('pageshow', () => menu(false));
   }
 
+  /* ---------- a header made taller by enlarged text ---------- */
+  const bar = document.querySelector('.bar');
+  if (bar) new ResizeObserver(() => {
+    root.style.removeProperty('--bar');
+    root.style.removeProperty('--pad-top');
+    if (bar.offsetHeight <= parseFloat(getComputedStyle(root).getPropertyValue('--hh')) + 1) return;
+    root.style.setProperty('--bar', bar.offsetHeight + 'px');
+    root.style.setProperty('--pad-top', bar.offsetHeight + 14 + 'px');
+  }).observe(bar);
+
   const year = document.getElementById('year');
   if (year) year.textContent = new Date().getFullYear();
 })();
