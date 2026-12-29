@@ -292,19 +292,22 @@
   .nh-t {
     padding: 34px var(--g) 8px 0;
   }
+  // The caption sits under the graph, never on top of its lines.
   .nh-n {
     min-height: 0;
-    aspect-ratio: 1/0.62;
     margin-left: calc(var(--g) * -1);
   }
   .nh-n canvas {
-    inset: 0;
+    position: static;
+    display: block;
     width: 100%;
+    height: auto;
+    aspect-ratio: 1/0.55;
   }
   .nh-n .cap {
-    left: var(--g);
-    right: var(--g);
-    bottom: 8px;
+    position: static;
+    padding: 8px var(--g) 14px;
+    background: none;
     text-align: left;
     width: auto;
   }
@@ -486,7 +489,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .tq button {
-    grid-template-columns: 104px 1fr;
+    grid-template-columns: minmax(104px, max-content) minmax(0, 1fr);
     gap: 1px 12px;
     align-items: baseline;
     min-height: 48px;
@@ -568,8 +571,8 @@
   .hero-n .field {
     aspect-ratio: 1/0.55;
   }
-  .nh-n {
-    aspect-ratio: 1/0.42;
+  .nh-n canvas {
+    aspect-ratio: 1/0.38;
   }
   .me {
     grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
@@ -586,6 +589,10 @@
   }
 }
 @media (max-width: 374px) {
+  .bar {
+    height: auto;
+    min-height: var(--hh);
+  }
   .bt i {
     white-space: normal;
     font-size: 12px;

@@ -1,5 +1,5 @@
 /* Checks a built copy of the site served at BASE (default http://localhost:4000).
-     node test/site.js [pages|behaviour|accessibility|relationships|all]
+     node test/site.js [pages|behaviour|overlap|accessibility|relationships|all]
    BROWSER=firefox or webkit runs the same checks in another engine. */
 const playwright = require('playwright');
 const fs = require('fs'), path = require('path');
@@ -471,6 +471,36 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           await done(page);
         })
       ]);
+    },
+
+    /* phones: no text on top of other text, at normal size and with enlarged text; captions clear of the graph */
+    async overlap() {
+      const jobs = pages.filter(p => /^\/(research|publications|investigations)\//.test(p)).flatMap(url => [320, 360, 390].flatMap(width => [1, 1.5, 2].map(zoom => ({ url, width, zoom }))));
+      await pool(jobs, 5, async ({ url, width, zoom }) => {
+        const page = await open(url, { viewport: { width, height: 844 }, isMobile: ENGINE !== 'firefox', reducedMotion: 'reduce' });
+        await page.evaluate(() => document.fonts.ready);
+        const found = await page.evaluate(zoom => {
+          const own = [...document.querySelectorAll('body *')].filter(e => !e.closest('script,style,noscript,svg,.vh') && [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
+          own.map(e => [e, parseFloat(getComputedStyle(e).fontSize)]).forEach(([e, size]) => { if (zoom > 1) e.style.setProperty('font-size', size * zoom + 'px', 'important'); });
+          const lines = [];
+          for (const e of own) {
+            if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+            const half = parseFloat(getComputedStyle(e).fontSize) * 0.36, box = { l: -1e9, r: 1e9, t: -1e9, b: 1e9 };
+            for (let p = e; p && p !== document.body; p = p.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflow)) { const q = p.getBoundingClientRect(); box.l = Math.max(box.l, q.left); box.r = Math.min(box.r, q.right); box.t = Math.max(box.t, q.top); box.b = Math.min(box.b, q.bottom); }
+            for (const n of e.childNodes) if (n.nodeType === 3 && n.data.trim()) {
+              const range = document.createRange(); range.selectNodeContents(n);
+              for (const q of range.getClientRects()) { const m = (q.top + q.bottom) / 2, one = { l: Math.max(q.left, box.l), r: Math.min(q.right, box.r), t: Math.max(m - half, box.t), b: Math.min(m + half, box.b), s: n.data.trim().slice(0, 30) }; if (one.r - one.l > 2 && one.b - one.t > 2) lines.push(one); }
+            }
+          }
+          const hits = [];
+          lines.forEach((a, i) => { for (const b of lines.slice(i + 1)) if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1.5 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1.5) hits.push(a.s + ' / ' + b.s); });
+          const cap = document.querySelector('.nh-n .cap'), graph = document.querySelector('.nh-n canvas');
+          if (cap && cap.getBoundingClientRect().top < graph.getBoundingClientRect().bottom - 1) hits.push('caption on the graph');
+          return { lines: lines.length, hits };
+        }, zoom);
+        ok(found.lines > 20 && !found.hits.length, `no overlapping text on ${url} at ${width}px, text x${zoom}`, found);
+        await done(page);
+      });
     },
 
     /* axe-core, WCAG 2.2 A and AA rules, both themes, desktop and phone */

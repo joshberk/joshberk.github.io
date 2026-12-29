@@ -7,6 +7,7 @@
     "check:pages": "node test/site.js pages",
     "check:behaviour": "node test/site.js behaviour",
     "check:accessibility": "node test/site.js accessibility",
+    "check:overlap": "node test/site.js overlap",
     "check:relationships": "node test/site.js relationships",
     "check:content": "node test/compare-content.js"
   },
