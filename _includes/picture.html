@@ -1,0 +1,5 @@
+{%- comment -%}
+  Image with a smaller WebP copy. The original file stays the <img> source.
+  Params: src, webp, alt, width, height, class (optional), loading (optional, "lazy")
+{%- endcomment -%}
+<picture><source type="image/webp" srcset="{{ include.webp | relative_url }}"><img src="{{ include.src | relative_url }}" alt="{{ include.alt | escape }}"{% if include.class %} class="{{ include.class }}"{% endif %} width="{{ include.width }}" height="{{ include.height }}" loading="{{ include.loading | default: 'lazy' }}" decoding="async"></picture>
