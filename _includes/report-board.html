@@ -2,6 +2,8 @@
   Interactive summary above a report: evidence diagram (when one is defined in
   _data/evidence_diagrams.yml), timeline, ATT&CK techniques and indicators.
   Expects report-sections.html to have run. Behaviour: assets/js/report.js.
+  Details are open in the HTML, so they can be read without JavaScript; the
+  script collapses them when it takes over.
 {%- endcomment -%}
 {%- assign diagram = site.data.evidence_diagrams[page.slug] -%}
 <section class="desk" aria-label="Report summary">
@@ -24,7 +26,7 @@
   <ol class="tq">
     {%- for row in rs_attack offset: 1 -%}
       {%- assign cell = row | split: "</td>" -%}
-      <li><button type="button" aria-expanded="false"><span>{{ cell[0] | split: "<td>" | last }}</span><b>{{ cell[1] | split: "<td>" | last }}</b><span class="tn">{{ cell[2] | split: "<td>" | last }}</span></button><p hidden>{{ cell[3] | split: "<td>" | last }}</p></li>
+      <li><button type="button" aria-expanded="true"><span>{{ cell[0] | split: "<td>" | last }}</span><b>{{ cell[1] | split: "<td>" | last }}</b><span class="tn">{{ cell[2] | split: "<td>" | last }}</span></button><p>{{ cell[3] | split: "<td>" | last }}</p></li>
     {%- endfor -%}
   </ol>
   {%- endif -%}
@@ -34,7 +36,7 @@
     {%- for row in rs_iocs offset: 1 -%}
       {%- assign cell = row | split: "</td>" -%}
       {%- assign indicator = cell[1] | split: "<td>" | last -%}
-      <li><button type="button" data-pv="{{ indicator | strip_html }}" aria-expanded="false"><span class="mm">{{ cell[0] | split: "<td>" | last }}</span><b>{{ indicator }}</b></button><div class="hits" hidden><p>{{ cell[2] | split: "<td>" | last }}</p><ol></ol></div></li>
+      <li><button type="button" data-pv="{{ indicator | strip_html }}" aria-expanded="true"><span class="mm">{{ cell[0] | split: "<td>" | last }}</span><b>{{ indicator }}</b></button><div class="hits"><p>{{ cell[2] | split: "<td>" | last }}</p><ol></ol></div></li>
     {%- endfor -%}
   </ul>
   {%- endif -%}

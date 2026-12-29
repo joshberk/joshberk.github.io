@@ -11,7 +11,7 @@ Full-page screenshots, prototype against Jekyll build, dark and light.
 | Compared | Result |
 |---|---|
 | 9 templates at 1440 and 390, both themes | same page height; 0.00% of pixels differ except below |
-| 4 further reports at 1440 and 390, dark | 0.00% |
+| 4 further reports at 1440 and 390, both themes | 0.00% |
 | Home, Research, Solvi at 768, 1024, 1920, 2560, dark | at most 0.14% |
 | 20 interaction states (scroll, topics, menu, explorer, cases, report) | at most 0.47% |
 
@@ -47,9 +47,9 @@ A mock refresh commit on `main` merged into this branch without conflict.
 
 ## Functional checks
 
-691 passed, 0 failed: 13 pages at 10 widths, links, anchors, images, redirects,
-no-JavaScript reading and navigation, print, theme, keyboard, menu, network,
-explorers, filters, report tools, script errors, policy violations, and whether each
+729 passed, 0 failed: 13 pages at 10 widths, links, anchors, images, redirects,
+no-JavaScript reading, navigation and report details, print, theme, keyboard, menu, network,
+explorers, filters, resizing across the desktop breakpoint, report tools and their focus, script errors, policy violations, and whether each
 relationship's sentence is on the page it cites.
 
 ## Accessibility

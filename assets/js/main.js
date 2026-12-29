@@ -9,6 +9,8 @@
 
   JB.still = () => reduced.matches;
   JB.wide = () => innerWidth > 980;
+  /* Runs `act` whenever the page crosses between the small and wide layouts. */
+  JB.onLayout = act => matchMedia('(min-width: 981px)').addEventListener('change', act);
   JB.clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   JB.lerp = (a, b, t) => a + (b - a) * t;
   JB.ease = u => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);

@@ -25,6 +25,13 @@
     });
   });
 
+  /* Small screens may have every case closed, or the open one filtered out; the
+     wide layout always previews one. */
+  JB.onLayout(() => {
+    const shown = cases.filter(c => c.offsetParent);
+    if (JB.wide() && shown.length && !shown.some(c => c.getAttribute('aria-expanded') === 'true')) open(shown[0]);
+  });
+
   /* A group of buttons marked data-filter-group="source" filters on data-source. */
   JB.all('[data-filter-group]').forEach(group => {
     const key = group.dataset.filterGroup, buttons = JB.all('button', group);

@@ -189,6 +189,59 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           }
           await done(page);
         })(),
+        (async () => { /* case selector across the desktop breakpoint */
+          const onePane = async (page, name) => {
+            await page.waitForTimeout(300);
+            const open = await page.evaluate(() => [...document.querySelectorAll('#investigation-list article')].filter(a => a.querySelector('.pane').checkVisibility()).map(a => a.querySelector('.pk-h').textContent + ' ' + a.querySelector('.pane .btn').getAttribute('href') + ' ' + a.querySelector('.pk').getAttribute('aria-expanded')));
+            ok(open.length === 1 && open[0].endsWith('true'), name, open);
+            return open[0] || '';
+          };
+          const page = await open('/investigations/', { viewport: { width: 390, height: 800 } });
+          await page.locator('.pk').first().click();
+          await page.setViewportSize({ width: 1280, height: 900 });
+          ok((await onePane(page, 'widening after collapsing a case shows one preview')).includes('/investigations/flare-darkroom/initial-access-credential-exposure/'), 'the first case is previewed');
+          await page.setViewportSize({ width: 390, height: 800 });
+          await page.click('[data-filter-group] [value="kc7-cyber"]');
+          await page.waitForTimeout(450);
+          await page.setViewportSize({ width: 1280, height: 900 });
+          ok((await onePane(page, 'widening after filtering out the open case shows one preview')).includes('/investigations/valdoria-votes/'), 'the first filtered case is previewed');
+          await page.setViewportSize({ width: 390, height: 800 });
+          await page.locator('.pk:visible').nth(1).click();
+          await page.setViewportSize({ width: 1280, height: 900 });
+          ok((await onePane(page, 'widening keeps the chosen case')).includes('/investigations/solvi-systems/'), 'the chosen case is kept');
+          await done(page);
+        })(),
+        ...['/research/', '/publications/'].map(async url => { /* explorer across the desktop breakpoint */
+          const state = page => page.evaluate(() => ({
+            at: [...document.querySelectorAll('.xp .nd:not(.gone)')].map(n => n.dataset.id + n.style.left + n.style.top).sort().join(),
+            chosen: [...document.querySelectorAll('.xp .nd[aria-pressed=true]')].map(n => n.dataset.id).join(),
+            panel: document.querySelector('.xp-s h3').textContent,
+            paths: [...document.querySelectorAll('.xp .xw path')].filter(p => p.style.display !== 'none').map(p => p.getAttribute('d')).join()
+          }));
+          const direct = await open(url);
+          await direct.locator('.xp .nd[data-id="s2"]').click(); await direct.waitForTimeout(1000);
+          const want = await state(direct);
+          await done(direct);
+          const page = await open(url);
+          await page.locator('.xp .nd[data-id="prog"]').click(); await page.waitForTimeout(150); /* mid-transition */
+          await page.setViewportSize({ width: 900, height: 900 }); await page.waitForTimeout(900);
+          await page.locator('.xp .nd[data-id="s2"]').click();
+          await page.setViewportSize({ width: 1440, height: 900 }); await page.waitForTimeout(1000);
+          const got = await state(page);
+          for (const k in want) ok(got[k] === want[k], `${url} explorer keeps its topic when resized (${k})`, [got[k].slice(0, 200), want[k].slice(0, 200)]);
+          await done(page);
+        }),
+        (async () => { /* summary details without JavaScript */
+          for (const slug of ['solvi-systems', 'inside-encryptodera', 'valdoria-votes']) for (const width of [1440, 390]) {
+            const page = await open('/investigations/' + slug + '/', { javaScriptEnabled: false, viewport: { width, height: 900 } });
+            for (const [name, sel] of [['technique', '.tq li > p'], ['indicator', '.io .hits > p']]) {
+              const all = await page.locator(sel).all(), shown = await Promise.all(all.map(async e => await e.isVisible() && (await e.innerText()).length > 5));
+              ok(all.length > 0 && shown.every(Boolean), `${slug} ${width} ${name} details show without JavaScript`, shown);
+            }
+            ok(await page.locator('.desk [aria-expanded=false]').count() === 0, `${slug} ${width} nothing claims to be collapsed without JavaScript`);
+            await done(page);
+          }
+        })(),
         ...['solvi-systems', 'inside-encryptodera', 'valdoria-votes'].map(async slug => { /* reports */
           const url = '/investigations/' + slug + '/', page = await open(url);
           await page.click('[data-step="1"]');
@@ -215,6 +268,14 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           ok(await page.locator('.pop.on').isVisible(), slug + ' indicator card opens on phones');
           await page.keyboard.press('Escape');
           ok(!(await page.locator('.pop').isVisible()) && await term.evaluate(t => t === document.activeElement), slug + ' card closes and returns focus');
+          await term.focus(); await page.keyboard.press('Enter');
+          const mention = page.locator('.pop .jumps button').last();
+          await mention.focus(); await page.keyboard.press('Enter');
+          await page.waitForTimeout(700);
+          const landed = await page.evaluate(() => { const a = document.activeElement; window.landed = a; return { tag: a.tagName, flash: a.classList.contains('flash'), prose: !!a.closest('.prose') }; });
+          ok(landed.flash && landed.prose, slug + ' card mention moves focus to the passage', landed);
+          await page.keyboard.press('Tab');
+          ok(await page.evaluate(() => document.activeElement !== document.body && !!(window.landed.compareDocumentPosition(document.activeElement) & Node.DOCUMENT_POSITION_FOLLOWING)), slug + ' Tab continues after the passage');
           await done(page);
         })
       ]);

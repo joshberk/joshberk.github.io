@@ -34,6 +34,12 @@
     e.classList.remove('flash');
     void e.offsetWidth;
     e.classList.add('flash');
+    /* keyboard focus follows, so Tab continues from the passage */
+    if (e.tabIndex < 0 && !e.hasAttribute('tabindex')) {
+      e.tabIndex = -1;
+      e.addEventListener('blur', () => e.removeAttribute('tabindex'), { once: true });
+    }
+    e.focus({ preventScroll: true });
   };
   const find = text => {
     const found = [], walker = document.createTreeWalker(prose, NodeFilter.SHOW_TEXT), query = text.toLowerCase();
@@ -86,7 +92,9 @@
 
   techniques.forEach(li => {
     const b = li.querySelector('button'), text = b.nextElementSibling;
-    b.addEventListener('click', () => { text.hidden = !text.hidden; b.setAttribute('aria-expanded', String(!text.hidden)); });
+    const show = open => { text.hidden = !open; b.setAttribute('aria-expanded', String(open)); };
+    show(false);
+    b.addEventListener('click', () => show(text.hidden));
   });
 
   /* ---------- indicators ---------- */
@@ -111,6 +119,8 @@
     });
     return found;
   };
+  reveal('', false);
+  desk.classList.add('ready');
   indicators.forEach(b => b.addEventListener('click', () => reveal(b.dataset.pv, b.getAttribute('aria-expanded') !== 'true')));
   points.forEach(p => {
     const act = () => {

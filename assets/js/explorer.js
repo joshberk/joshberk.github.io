@@ -27,6 +27,7 @@
       });
       return at;
     };
+    const layout = () => (selected && JB.wide() ? around(selected) : overview());
     const mark = () => {
       const near = selected ? web.near(selected) : null;
       for (const id in web.nodes) {
@@ -62,7 +63,7 @@
       selected = id === selected && JB.wide() ? null : id;
       mark();
       panel(selected || 'prog');
-      if (JB.wide()) web.go(selected ? around(selected) : overview());
+      if (JB.wide()) web.go(layout());
     };
 
     for (const id in web.nodes) {
@@ -80,6 +81,14 @@
 
     web.set(overview());
     if (JB.wide()) panel('prog'); else { selected = 's1'; mark(); panel(selected); }
+    /* the small layout only updates the list, so place the map again on crossing */
+    JB.onLayout(() => {
+      if (web.stop) web.stop();
+      web.hot(null);
+      mark();
+      panel(selected || 'prog');
+      web.set(layout());
+    });
     new ResizeObserver(() => web.set(web.at)).observe(map);
     document.addEventListener('jb:theme', () => web.contour());
   });

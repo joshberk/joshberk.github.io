@@ -110,6 +110,14 @@ picture {
   object-fit: contain;
 }
 
+// ---------- report summary ----------
+// Details are open in the HTML; when scripts are on, keep them closed from the
+// first paint until report.js takes over and marks the summary ready.
+.js .desk:not(.ready) .tq p,
+.js .desk:not(.ready) .hits {
+  display: none;
+}
+
 // ---------- without JavaScript ----------
 html:not(.js) {
   #net,
@@ -127,10 +135,6 @@ html:not(.js) {
   #nav {
     display: flex;
     flex-wrap: wrap;
-  }
-  .tq [hidden],
-  .hits[hidden] {
-    display: block;
   }
   .sheet {
     grid-template-columns: minmax(180px, 240px) minmax(0, 1fr);
