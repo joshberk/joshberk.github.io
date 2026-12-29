@@ -10,9 +10,7 @@ permalink: /about/
   "About and contact" page. The site's separate /contact/ page and its
   nav link were removed 2026-10-26; contact now lives on this page's
   panel below.
-  Email joshuaberkoh19@gmail.com added 2026-10-26 from the INL resume PDF.
-  Reply time "2 working days" kept from the mock with brackets removed
-  2026-12-14; confirm it is accurate.
+  Email address and reply time removed 2026-12-29; contact is through LinkedIn.
   Photo uses the site's existing /assets/images/joshua_berkoh.jpg.
 {% endcomment %}
 
@@ -70,8 +68,7 @@ permalink: /about/
     <div>
       <p class="kick">Contact</p>
       <h2>Let’s talk about detection engineering, threat hunting, CTI or security research roles.</h2>
-      <p class="rd big">Email is the fastest way to reach me. I usually reply within 2 working days.</p>
-      <p class="acts"><a href="mailto:joshuaberkoh19@gmail.com" class="btn btn-p">joshuaberkoh19@gmail.com</a><a href="https://linkedin.com/in/joshfiifi" rel="me" class="btn">LinkedIn</a><a href="https://github.com/joshberk" rel="me" class="btn">GitHub</a></p>
+      <p class="acts"><a href="https://linkedin.com/in/joshfiifi" rel="me" class="btn btn-p">LinkedIn</a><a href="https://github.com/joshberk" rel="me" class="btn">GitHub</a></p>
     </div>
     <div>
       <h3>Hiring? Start here</h3>
