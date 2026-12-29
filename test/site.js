@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const BASE = process.env.BASE || 'http://localhost:4000';
 const ENGINE = process.env.BROWSER || 'chromium';
 const part = process.argv[2] || 'all';
-const WIDTHS = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560];
+const WIDTHS = [320, 360, 390, 430, 768, 980, 981, 1024, 1280, 1440, 1920, 2560];
 const OUTSIDE = /googletagmanager|google-analytics|jsdelivr/;
 
 let passed = 0; const failed = [];
@@ -156,7 +156,199 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           const first = await shot();
           await calm.mouse.move(900, 300); await calm.mouse.wheel(0, 500); await calm.waitForTimeout(400);
           ok(first.split(',').length === 3 && first === await shot(), 'reduced motion gives still drawings', first);
+          // Reduced motion still allows instant Matrix snap AND pointer readout without running loop
+          await calm.evaluate(() => scrollTo(0, 0));
+          await calm.waitForTimeout(100);
+          await calm.click('[data-net-view="matrix"]');
+          await calm.waitForTimeout(150);
+          const rmState = await calm.evaluate(() => window.JB.heroMatrixState());
+          ok(rmState.p === 1 && !rmState.running, 'reduced motion snaps Matrix instantly without running loop', rmState);
+          const rmCell = { x: rmState.layout.x0 + 18.5 * rmState.layout.cell, y: rmState.layout.y0 + 18.5 * rmState.layout.cell };
+          const cvRect = await calm.locator('.field .net-still').boundingBox();
+          await calm.mouse.move(cvRect.x + rmCell.x, cvRect.y + rmCell.y);
+          await calm.waitForTimeout(120);
+          const rmReadout = await calm.evaluate(() => ({ hidden: document.getElementById('netReadout').hidden, text: document.getElementById('netReadout').textContent }));
+          ok(!rmReadout.hidden && /Ice-blue bin 18/.test(rmReadout.text) && /8\.14%/.test(rmReadout.text), 'reduced motion desktop hover shows bin readout', rmReadout);
+          await calm.click('[data-net-view="graph"]');
+          await calm.waitForTimeout(120);
+          ok((await calm.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'reduced motion snaps back to Graph');
           await done(calm);
+        })(),
+        (async () => { /* M7 Arc-to-Matrix invariants, lifecycle, controls & fallback */
+          const page = await open('/');
+          await page.waitForTimeout(3000);
+          const inv = await page.evaluate(() => {
+            const mx = window.JB.matrix, m = mx.data;
+            let densOk = true, alignOk = true;
+            for (let u = 0; u < m.N; u++) {
+              if (Math.floor(m.nodePos[u] * m.B) !== m.nodeBin[u]) alignOk = false;
+            }
+            const pairs = [];
+            for (let i = 0; i < m.B; i++) for (let j = 0; j < m.B; j++) {
+              const c = m.count[i * m.B + j];
+              const p = i === j ? (m.binSize[i] * (m.binSize[i] - 1)) / 2 : m.binSize[i] * m.binSize[j];
+              const rho = m.density[i * m.B + j];
+              if (Math.abs(rho - (p > 0 ? c / p : 0)) > 1e-6) densOk = false;
+              if (rho !== m.density[j * m.B + i]) densOk = false;
+              pairs.push(rho);
+            }
+            pairs.sort((a, b) => a - b);
+            const uniq = pairs.filter((v, idx) => idx === 0 || v > pairs[idx - 1]);
+            let darkMono = true, lightMono = true;
+            for (let idx = 1; idx < uniq.length; idx++) {
+              if (mx.relLum(mx.cellRGB(uniq[idx], m.maxRho, true)) < mx.relLum(mx.cellRGB(uniq[idx - 1], m.maxRho, true)) - 1e-9) darkMono = false;
+              if (mx.relLum(mx.cellRGB(uniq[idx], m.maxRho, false)) > mx.relLum(mx.cellRGB(uniq[idx - 1], m.maxRho, false)) + 1e-9) lightMono = false;
+            }
+            const lum00d = mx.relLum(mx.cellRGB(m.density[0], m.maxRho, true));
+            const lum66d = mx.relLum(mx.cellRGB(m.density[6 * m.B + 6], m.maxRho, true));
+            const lum00l = mx.relLum(mx.cellRGB(m.density[0], m.maxRho, false));
+            const lum66l = mx.relLum(mx.cellRGB(m.density[6 * m.B + 6], m.maxRho, false));
+            return { ...m.invariants, densOk, alignOk, darkMono, lightMono, pairOrderOk: (m.density[6 * m.B + 6] > m.density[0] ? (lum66d > lum00d && lum66l < lum00l) : true), B: m.B, maxRho: m.maxRho, macroSum: m.macroCount.reduce((s, r, a) => s + r.reduce((t, v, b) => t + (a <= b ? v : 0), 0), 0) };
+          });
+          ok(inv.nodes === 1279 && inv.edges === 2771 && inv.selfLoops === 0 && inv.binSizeSum === 1279 && inv.symmetric && inv.edgeConserved && inv.macroConserved && inv.densOk && inv.alignOk && inv.stripAligned && inv.darkMono && inv.lightMono && inv.pairOrderOk && inv.B === 20 && inv.macroSum === 2771, 'matrix invariants, strip alignment, and monotonic luminance verified', inv);
+
+          // Touch targets >= 44x44 and controls strictly outside .field surface at desktop & mobile
+          for (const vw of [1440, 390, 320]) {
+            await page.setViewportSize({ width: vw, height: 860 });
+            await page.waitForTimeout(180);
+            const geo = await page.evaluate(() => {
+              const f = document.querySelector('.field').getBoundingClientRect();
+              const btns = [...document.querySelectorAll('.net-ctl button')].filter(b => b.checkVisibility());
+              return {
+                fieldBottom: f.bottom,
+                minTop: Math.min(...btns.map(b => b.getBoundingClientRect().top)),
+                minW: Math.min(...btns.map(b => b.getBoundingClientRect().width)),
+                minH: Math.min(...btns.map(b => b.getBoundingClientRect().height))
+              };
+            });
+            ok(geo.minTop >= geo.fieldBottom - 1 && geo.minW >= 44 && geo.minH >= 44, `matrix controls clear field and >=44px at ${vw}px`, geo);
+          }
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await page.waitForTimeout(200);
+
+          // Scoped keyboard: Space/R/Escape on unrelated body does not toggle matrix
+          await page.evaluate(() => document.body.focus());
+          await page.keyboard.press('r');
+          await page.keyboard.press(' ');
+          ok((await page.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'global Space/R do not hijack matrix');
+
+          // Graph -> Matrix -> Pause -> Theme toggle preserves paused state -> Resume -> Settle
+          await page.click('[data-net-view="matrix"]');
+          await page.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => {
+            const b = document.querySelector('[data-net-pause]');
+            if (b && !b.hidden) b.click();
+            res();
+          }))));
+          const pPaused = await page.evaluate(() => window.JB.heroMatrixState());
+          ok(pPaused.paused && pPaused.p > 0 && pPaused.p < 1, 'matrix transition pauses mid-flight', pPaused);
+          // Idle prepare queue must not spin-retry while Matrix is paused/open
+          ok(!pPaused.prepPending, 'idle prepare queue suspended while Matrix open', pPaused);
+          await page.click('#themeToggle');
+          await page.waitForTimeout(250);
+          const pAfterTheme = await page.evaluate(() => window.JB.heroMatrixState());
+          ok(pAfterTheme.paused && Math.abs(pAfterTheme.p - pPaused.p) < 0.01, 'explicit pause preserved across theme change', pAfterTheme);
+          await page.click('[data-net-pause]');
+          await page.waitForTimeout(1400);
+          const pDone = await page.evaluate(() => window.JB.heroMatrixState());
+          ok(pDone.p === 1 && !pDone.running && !pDone.paused && !pDone.prepPending, 'matrix settles cleanly at p=1 with zero pending prep', pDone);
+
+          // Zero idle rAF when settled
+          const idleRafs = await page.evaluate(() => new Promise(res => {
+            let c = 0; const orig = requestAnimationFrame;
+            window.requestAnimationFrame = cb => { c++; return orig(cb); };
+            setTimeout(() => { window.requestAnimationFrame = orig; res(c); }, 300);
+          }));
+          ok(idleRafs === 0, 'zero idle redraws while matrix settled', idleRafs);
+
+          // Matrix stays inside .field (never viewport-centered across hero text)
+          const boundsOk = await page.evaluate(() => {
+            const heroText = document.querySelector('.hero-t').getBoundingClientRect();
+            const f = document.querySelector('.field').getBoundingClientRect();
+            const L = window.JB.heroMatrixState().layout;
+            return { x0: L.x0, fieldLeft: f.left, heroTextRight: heroText.right, rightEdge: L.x0 + L.side, fieldRight: f.right };
+          });
+          ok(boundsOk.x0 >= boundsOk.heroTextRight - 2 && boundsOk.x0 >= boundsOk.fieldLeft && boundsOk.rightEdge <= boundsOk.fieldRight + 2, 'matrix contained inside .field and clear of hero text', boundsOk);
+
+          // Accessible 4x4 table AND 20x20 bin lookup selectors work by keyboard/touch
+          await page.click('[data-net-table]');
+          ok(await page.locator('#matrixTable tbody tr').count() === 4 && await page.locator('#matrixTable td').count() === 17, 'accessible 4x4 density table populated');
+          await page.selectOption('#matBinRow', '0');
+          await page.selectOption('#matBinCol', '18');
+          const probeTxt = await page.innerText('#matProbeOut');
+          ok(/Mint bin 0 \/ Ice-blue bin 18/.test(probeTxt) && /2 of 4,209 pairs/.test(probeTxt), 'accessible 20x20 bin lookup reports pair density', probeTxt);
+          // Moving mouse across the open Table panel (over cell [12,5] and selectors) must not overwrite [0,18]
+          const openLayout = await page.evaluate(() => window.JB.heroMatrixState().layout);
+          const cell12_5 = { x: openLayout.x0 + 5.5 * openLayout.cell, y: openLayout.y0 + 12.5 * openLayout.cell };
+          const rowBox = await page.locator('#matBinRow').boundingBox();
+          await page.mouse.move(cell12_5.x, cell12_5.y);
+          await page.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2);
+          await page.waitForTimeout(100);
+          const afterMove = await page.evaluate(() => ({
+            row: document.getElementById('matBinRow').value,
+            col: document.getElementById('matBinCol').value,
+            out: document.getElementById('matProbeOut').textContent
+          }));
+          ok(afterMove.row === '0' && afterMove.col === '18' && afterMove.out === probeTxt, 'mouse moves over open Table panel preserve selected [0,18] pair', afterMove);
+          await page.keyboard.press('Escape');
+          ok(await page.locator('#matrixTableWrap').isHidden(), 'Escape closes density table');
+          // Verify matrix hover resumes cleanly after closing Table
+          await page.mouse.move(openLayout.x0 + 18.5 * openLayout.cell, openLayout.y0 + 18.5 * openLayout.cell);
+          await page.waitForTimeout(120);
+          const resumed = await page.evaluate(() => ({
+            hidden: document.getElementById('netReadout').hidden,
+            text: document.getElementById('netReadout').textContent
+          }));
+          ok(!resumed.hidden && /Ice-blue bin 18/.test(resumed.text) && /8\.14%/.test(resumed.text), 'matrix hover resumes after closing Table', resumed);
+
+          // Topic button takes strict precedence and keeps .ev exclusive
+          await page.click('[data-show="research"]');
+          await page.waitForTimeout(650);
+          const topicState = await page.evaluate(() => window.JB.heroMatrixState());
+          ok(topicState.p === 0 && topicState.category === 'research' && Math.abs(topicState.dim - 0.17) < 0.01 && await page.evaluate(() => document.querySelector('.hero-c .ev').textContent === ''), 'topic button suspends matrix and keeps .ev exclusive', topicState);
+          await page.click('[data-show="research"]');
+          await page.waitForTimeout(600);
+
+          // Repeated Matrix -> Graph transitions + scroll handoff resets matrix
+          await page.click('[data-net-view="matrix"]');
+          await page.waitForTimeout(1300);
+          await page.click('[data-net-view="graph"]');
+          await page.waitForTimeout(1300);
+          ok((await page.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'repeated matrix-to-graph transition returns to p=0');
+          await page.click('[data-net-view="matrix"]');
+          await page.waitForTimeout(1300);
+          await page.evaluate(() => scrollTo(0, document.querySelector('.areas').offsetTop));
+          await page.waitForTimeout(300);
+          ok((await page.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'scrolling into .band restores graph state');
+          ok(!page.problems.length, 'matrix lifecycle has zero errors', page.problems);
+          await done(page);
+
+          // Mobile offscreen paint gate: hovering .three / .cases below hero must not repaint #net
+          const mob = await open('/', { viewport: { width: 390, height: 844 } });
+          await mob.waitForTimeout(2600);
+          await mob.evaluate(() => scrollTo(0, document.querySelector('.areas').offsetTop));
+          await mob.waitForTimeout(250);
+          const pcBefore = await mob.evaluate(() => window.JB.heroMatrixState().paintCount);
+          await mob.locator('.three [data-hi]').first().hover();
+          await mob.locator('.cases li').first().hover();
+          await mob.waitForTimeout(200);
+          const pcAfter = await mob.evaluate(() => window.JB.heroMatrixState().paintCount);
+          ok(pcAfter === pcBefore, 'mobile offscreen hover does not repaint hidden hero canvas', { pcBefore, pcAfter });
+          await mob.evaluate(() => scrollTo(0, 0));
+          await mob.waitForTimeout(250);
+          const pcReturn = await mob.evaluate(() => window.JB.heroMatrixState().paintCount);
+          ok(pcReturn >= pcBefore + 1 && pcReturn <= pcBefore + 2, 'mobile re-entry repaints hero canvas', { pcBefore, pcReturn });
+          await done(mob);
+
+          // Canvas 2D failure fallback visibly renders at BOTH 320px and 390px
+          for (const fw of [1440, 390, 320]) {
+            const fb = await open('/', { viewport: { width: fw, height: 800 } });
+            await fb.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+            await fb.goto(BASE + '/', { waitUntil: 'load' });
+            await fb.waitForTimeout(200);
+            const fbox = await fb.locator('.field .net-fallback').boundingBox();
+            ok(await fb.locator('.field .net-fallback').isVisible() && fbox && fbox.width > 180 && fbox.height > 140 && await fb.locator('.net-ctl').isHidden(), `canvas failure fallback visible and controls hidden at ${fw}px`, fbox);
+            await done(fb);
+          }
         })(),
         (async () => { /* explorers and cases */
           for (const url of ['/research/', '/publications/']) {

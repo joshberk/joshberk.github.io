@@ -300,7 +300,12 @@
     density(full) { return this.slow ? Math.min(1, full) : full; }
   }
 
-  JB.net = { Surface, Pace, views, hit, play, repaint: () => { palette = null; } };
+  JB.net = {
+    Surface, Pace, views, hit, play,
+    repaint: () => { palette = null; },
+    colours, blend, unit, place,
+    geom: { count, nk, nt, nx, ny, nw, nz, centres, points, inner, bridges, gx, gy, gu }
+  };
 
   /* ---------- networks beside inner page headings ---------- */
   const banners = JB.all('canvas[data-net]').map(canvas => {

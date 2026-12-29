@@ -48,7 +48,10 @@ sentence that documents it. The check below fails if the sentence is not there.
 ## Network illustration
 
 `assets/js/network-data.js` is fixed, decorative data. It must never be described
-as measurements, and the caption saying so must stay.
+as measurements, and the caption saying so must stay. On the homepage only,
+`assets/js/network-matrix.js` computes a proportional 20x20 block-density matrix
+directly from `JB.graph` (zero duplicated data, density mode only) for the
+user-initiated Graph / Matrix view control.
 
 ## Checks
 

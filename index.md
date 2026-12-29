@@ -1,11 +1,11 @@
 ---
 layout: default
-scripts: [network-data, network, relationships, home]
+scripts: [network-data, network, network-matrix, relationships, home]
 ---
 
 {% comment %}
   Home. Styles are in _sass/_home.scss; the network is drawn by
-  assets/js/network.js and home.js.
+  assets/js/network.js, network-matrix.js and home.js.
   Contact is through LinkedIn; no email address is published (removed 2026-12-29).
   XL-I2P CSET entry removed from the Now list 2026-10-26 after the
   CSET rejection (see Publications, Research, Resume).
@@ -32,6 +32,29 @@ scripts: [network-data, network, relationships, home]
         <noscript><img class="net-fallback" src="{{ '/assets/images/optimized/network-still.webp' | relative_url }}" alt="Illustrative representation of an eepsite relationship graph" width="1000" height="800"></noscript>
       </div>
       <div class="hero-c">
+        <div class="net-ctl" role="group" aria-label="Illustrative graph view controls" hidden>
+          <span class="net-seg">
+            <button type="button" data-net-view="graph" aria-pressed="true">Graph</button>
+            <button type="button" data-net-view="matrix" aria-pressed="false">Matrix</button>
+          </span>
+          <button type="button" class="net-act" data-net-pause hidden>Pause</button>
+          <button type="button" class="net-act" data-net-reset hidden>Reset</button>
+          <button type="button" class="net-act" data-net-table aria-expanded="false" aria-controls="matrixTableWrap" hidden>Table</button>
+        </div>
+        <div id="matrixTableWrap" class="mat-wrap" hidden>
+          <div class="mat-head">
+            <p class="mat-title">Synthetic community densities</p>
+            <button type="button" class="mat-close" data-net-table-close aria-label="Close community density table">Close</button>
+          </div>
+          <div class="tw"><table id="matrixTable"></table></div>
+          <div class="mat-probe" role="group" aria-label="Inspect individual 20 by 20 matrix bins">
+            <label>Row bin <select id="matBinRow"></select></label>
+            <label>Column bin <select id="matBinCol"></select></label>
+            <output id="matProbeOut" for="matBinRow matBinCol"></output>
+          </div>
+        </div>
+        <p class="net-readout" id="netReadout" hidden></p>
+        <p class="vh" id="netStatus" aria-live="polite"></p>
         <p class="cap">Illustrative representation of an eepsite relationship graph, not study data.</p>
         <p class="ev" aria-live="polite"></p>
         <div class="legend" role="group" aria-label="Documented relationships">
