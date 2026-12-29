@@ -1,0 +1,49 @@
+// Site footer.
+
+.foot {
+  position: relative;
+  z-index: 1;
+  background: var(--bg);
+  border-top: 1px solid var(--rule);
+  padding: 48px var(--g) 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 2.5fr) minmax(0, 2.5fr);
+  gap: 36px;
+}
+.foot > div > p:not(.fl) {
+  color: var(--mute);
+  max-width: 33em;
+  margin-top: 20px;
+}
+.fl {
+  font-weight: 600;
+}
+.foot nav {
+  display: grid;
+  margin-top: 8px;
+}
+.foot nav a {
+  padding: 7px 0;
+  text-decoration: none;
+}
+.foot nav a:hover {
+  text-decoration: underline;
+}
+.legal,
+.strip {
+  grid-column: 1/-1;
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  color: var(--mute);
+  font-size: 14.5px;
+}
+.strip {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  font: 400 14px/1.5 var(--mono);
+}
+.legal {
+  margin-top: -22px;
+}

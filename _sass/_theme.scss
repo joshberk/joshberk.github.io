@@ -1,0 +1,74 @@
+// Design variables for both themes, taken from the approved prototype.
+
+:root {
+  --sans: "Geist", system-ui, sans-serif;
+  --serif: "Source Serif 4", Georgia, serif;
+  --mono: "Geist Mono", ui-monospace, monospace;
+  --rad: 0px;
+  --pad-top: 100px;
+  --hh: 84px;
+  --g: #{"max(clamp(20px, 4.4vw, 64px), calc((100vw - 1500px) / 2))"};
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #040a14;
+  --sf: #0a1220;
+  --s2: #0f1a2b;
+  --ink: #f1f6fc;
+  --mute: #a8b6cb;
+  --line: #25344b;
+  --rule: #5c6b84;
+  --ac: #6af2b0;
+  --ac2: #a69eff;
+  --r: #6af2b0;
+  --i: #a69eff;
+  --p: #62d0f5;
+  --a: #b9dcff;
+  --n0: #45efa0;
+  --n1: #8078ff;
+  --n2: #38bff5;
+  --n3: #a8d5ff;
+  --tint: #132033;
+  --codebg: #081020;
+  --codeink: #dce6f5;
+  --onac: #04140c;
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f8fa;
+  --sf: #ffffff;
+  --s2: #ffffff;
+  --ink: #0a1626;
+  --mute: #48586e;
+  --line: #ccd6e0;
+  --rule: #7c8ba0;
+  --ac: #046a48;
+  --ac2: #5140be;
+  --r: #046a48;
+  --i: #5140be;
+  --p: #035f80;
+  --a: #2c5788;
+  --n0: #0b8f63;
+  --n1: #6455d6;
+  --n2: #0a84ad;
+  --n3: #4b7fb8;
+  --tint: #e3ebf1;
+  --codebg: #0a1626;
+  --codeink: #e4ecf8;
+  --onac: #ffffff;
+}
+.c-r {
+  --c: var(--r);
+}
+.c-i {
+  --c: var(--i);
+}
+.c-p {
+  --c: var(--p);
+}
+.c-a {
+  --c: var(--a);
+}
+.c-me {
+  --c: var(--ink);
+}
