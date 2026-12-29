@@ -153,6 +153,36 @@
   color: var(--mute);
   margin-bottom: 8px;
 }
+.mat-probe {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.mat-probe label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font: 500 11.5px/1.2 var(--mono);
+  color: var(--mute);
+}
+.mat-probe select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 1px solid var(--rule);
+  background: var(--bg);
+  color: var(--ink);
+  font: 500 12.5px/1 var(--mono);
+}
+.mat-probe output {
+  grid-column: 1 / -1;
+  font: 500 12.5px/1.4 var(--mono);
+  color: var(--ink);
+}
 .hero-c .ev {
   font-size: 15px;
   line-height: 1.45;

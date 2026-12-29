@@ -47,6 +47,11 @@ scripts: [network-data, network, network-matrix, relationships, home]
             <button type="button" class="mat-close" data-net-table-close aria-label="Close community density table">Close</button>
           </div>
           <div class="tw"><table id="matrixTable"></table></div>
+          <div class="mat-probe" role="group" aria-label="Inspect individual 20 by 20 matrix bins">
+            <label>Row bin <select id="matBinRow"></select></label>
+            <label>Column bin <select id="matBinCol"></select></label>
+            <output id="matProbeOut" for="matBinRow matBinCol"></output>
+          </div>
         </div>
         <p class="net-readout" id="netReadout" hidden></p>
         <p class="vh" id="netStatus" aria-live="polite"></p>

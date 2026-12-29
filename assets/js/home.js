@@ -41,11 +41,34 @@
     paused: false,      /* explicit user pause, preserved across jb:theme */
     raf: 0,
     lastTs: 0,
-    hover: null,        /* { i, j } bin pair under pointer */
+    hover: null,        /* { i, j } bin pair under pointer or selected via probe */
     layout: null,       /* last canvas-local matrix rect */
     tableOpen: false
   };
   let box = null, queued = false, exact = false, heroVisible = true, stopGrow = null;
+  let needsFieldRepaint = false, paintCount = 0;
+
+  /* Idle background-preparation queue (never spin-retries when Matrix is open!) */
+  let prepJobs = [], prepHandle = 0, prepUsesIdle = false, prepStarted = false;
+  const cancelPrep = () => {
+    if (!prepHandle) return;
+    if (prepUsesIdle && window.cancelIdleCallback) window.cancelIdleCallback(prepHandle);
+    else clearTimeout(prepHandle);
+    prepHandle = 0;
+  };
+  const canPrep = () => prepJobs.length > 0 && !still && JB.wide() && heroVisible && !document.hidden && !exact && !mat.running && mat.p === 0;
+  const schedulePrep = () => {
+    if (prepHandle || !canPrep()) return;
+    const run = () => {
+      prepHandle = 0;
+      if (!canPrep()) return;
+      const job = prepJobs.shift();
+      if (job) job();
+      if (canPrep()) schedulePrep();
+    };
+    if (window.requestIdleCallback) { prepUsesIdle = true; prepHandle = window.requestIdleCallback(run); }
+    else { prepUsesIdle = false; prepHandle = setTimeout(run, 200); }
+  };
 
   /* ---------- UI elements for M7 controls ---------- */
   const btnGraph = find('[data-net-view="graph"]');
@@ -56,11 +79,20 @@
   const btnTableClose = find('[data-net-table-close]');
   const tableWrap = document.getElementById('matrixTableWrap');
   const tableEl = document.getElementById('matrixTable');
+  const rowSel = document.getElementById('matBinRow');
+  const colSel = document.getElementById('matBinCol');
+  const probeOut = document.getElementById('matProbeOut');
   const readoutEl = document.getElementById('netReadout');
   const statusEl = document.getElementById('netStatus');
   const hasMatrix = !!(matrix && netCtl && btnGraph && btnMatrix);
 
   const announce = msg => { if (statusEl) statusEl.textContent = msg; };
+
+  function updateProbeOut() {
+    if (!matrix || !probeOut || !rowSel || !colSel) return;
+    const i = Number(rowSel.value) || 0, j = Number(colSel.value) || 0;
+    probeOut.textContent = matrix.describePair(i, j);
+  }
 
   function syncMatrixUI() {
     if (!hasMatrix) return;
@@ -94,19 +126,18 @@
     drawings.forEach(({ s, host }) => { if (host === field) s.canvas.setAttribute('aria-label', label); });
   }
 
+  /* Fix Codex P2: in reduced-motion still mode `box` is intentionally null;
+     allow readout whenever on the desktop still hero canvas or live hero box. */
   function updateReadout() {
     if (!readoutEl) return;
-    if (mat.p < 0.85 || state.category || !box || !box.hero) {
+    const onHero = still ? drawings.some(d => d.host === field) : !!(box && box.hero);
+    if (mat.p < 0.85 || state.category || !onHero) {
       readoutEl.hidden = true;
       readoutEl.textContent = '';
       return;
     }
     if (mat.hover && matrix) {
-      const { i, j } = mat.hover, M = matrix.data;
-      const c = M.count[i * M.B + j];
-      const rho = M.density[i * M.B + j];
-      const a = matrix.names[M.binComm[i]], b = matrix.names[M.binComm[j]];
-      readoutEl.textContent = a + ' bin ' + i + ' / ' + b + ' bin ' + j + ': ' + c + ' edges, density ' + (rho * 100).toFixed(2) + '% (synthetic)';
+      readoutEl.textContent = matrix.describePair(mat.hover.i, mat.hover.j);
       readoutEl.hidden = false;
     } else {
       readoutEl.hidden = true;
@@ -163,6 +194,7 @@
     mat.tableOpen = false;
     syncMatrixUI();
     if (!silent) { if (still) drawStill(); else ask(); }
+    schedulePrep();
   }
 
   function tickMatrix(now) {
@@ -183,6 +215,7 @@
       if (mat.p === 0) mat.layout = null;
       syncMatrixUI();
       announce(mat.p === 1 ? 'Showing 20 by 20 synthetic block-density matrix.' : 'Returned to four-community network graph.');
+      if (mat.p === 0) schedulePrep();
       return;
     }
     mat.raf = requestAnimationFrame(tickMatrix);
@@ -190,6 +223,7 @@
 
   function goMatrix(target, opts = {}) {
     if (!hasMatrix || state.category) return;
+    cancelPrep();
     if (stopGrow) { stopGrow(); stopGrow = null; state.grow = 1; exact = false; }
     if (drifting) { cancelAnimationFrame(drifting); drifting = 0; state.par = [0, 0]; state.aim = [0, 0]; }
     cancelMatRaf();
@@ -211,6 +245,7 @@
       syncMatrixUI();
       if (still) drawStill(); else ask();
       if (!opts.quiet) announce(target === 1 ? 'Showing 20 by 20 synthetic block-density matrix.' : 'Returned to four-community network graph.');
+      if (target === 0) schedulePrep();
       return;
     }
 
@@ -240,8 +275,12 @@
   function paint() {
     queued = false;
     if (still) return;
+    // Skip offscreen field-only paints (e.g. mobile hovering .three or .cases below the hero)
+    if (!JB.wide() && !heroVisible) { needsFieldRepaint = true; return; }
+    needsFieldRepaint = false;
     const moving = exact || mat.running;
     if (!surface.size(moving ? pace.density(full()) : full())) return;
+    paintCount++;
     box = where(surface.W, surface.H);
 
     // Yield matrix state cleanly before scrolling into .band or .hire
@@ -253,7 +292,7 @@
     if (hasMatrix && box.hero && mat.p > 0.001 && !state.category) {
       const rect = JB.wide() ? heroRectLocal(canvas) : { left: 0, top: 0, width: surface.W, height: surface.H };
       if (JB.wide()) rect.top += scrollY * 0.42;
-      mat.layout = matrix.render(surface, o, rect, mat.p, { hover: mat.hover, focusComm: state.hi });
+      mat.layout = matrix.render(surface, o, rect, mat.p, { hover: mat.hover });
       return;
     }
     mat.layout = null;
@@ -261,8 +300,14 @@
     else if (o.to && o.p < 1 && state.hi < 0) surface.morph(o);
     else surface.settled(o);
   }
-  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(paint); } };
-  const highlight = k => { if (k !== state.hi) { state.hi = k; if (still) drawStill(); else ask(); } };
+  const ask = () => {
+    if (!JB.wide() && !heroVisible) { needsFieldRepaint = true; return; }
+    if (!queued) { queued = true; requestAnimationFrame(paint); }
+  };
+  const highlight = k => {
+    if (!JB.wide() && !heroVisible) { state.hi = k; needsFieldRepaint = true; return; }
+    if (k !== state.hi) { state.hi = k; if (still) drawStill(); else ask(); }
+  };
 
   /* pointer depth: nearer points shift a little more */
   let drifting = 0;
@@ -286,10 +331,11 @@
   let still = false, drawings = [];
   const drawStill = () => drawings.forEach(({ s, host, at }) => {
     if (!s.size(full())) return;
+    if (host === field) paintCount++;
     const c = s.canvas.getBoundingClientRect(), r = host.getBoundingClientRect(), o = at(r);
     const localO = { ...o, x: o.x - c.left, y: o.y - c.top, al: o.name === 'close' ? 0.85 : o.name === 'home' ? state.dim : 1, hi: -1 };
     if (host === field && hasMatrix && mat.p > 0.001 && !state.category) {
-      mat.layout = matrix.render(s, localO, heroRectLocal(s.canvas), mat.p, { hover: mat.hover, focusComm: -1 });
+      mat.layout = matrix.render(s, localO, heroRectLocal(s.canvas), mat.p, { hover: mat.hover });
     } else {
       if (host === field) mat.layout = null;
       s.settled(localO);
@@ -306,7 +352,6 @@
     const parent = small ? field : page;
     if (canvas.parentNode !== parent) { if (small) field.append(canvas); else page.prepend(canvas); }
     surface.forget();
-    // If reduced-motion flipped ON mid-transition, snap cleanly to target
     if (JB.still() && mat.running) {
       cancelMatRaf();
       mat.p = mat.target;
@@ -314,7 +359,8 @@
       mat.paused = false;
       syncMatrixUI();
     }
-    if (!still) { ask(); return; }
+    if (!still) { ask(); schedulePrep(); return; }
+    cancelPrep();
     if (!wasStill && stopGrow) { stopGrow(); stopGrow = null; state.grow = 1; exact = false; }
     [[field, inField], [band, inBand], [hire, inHire]].forEach(([host, at]) => {
       const c = document.createElement('canvas');
@@ -328,6 +374,7 @@
       drawings.push({ s: new net.Surface(c), host, at });
     });
     drawStill();
+    updateReadout();
   }
 
   /* ---------- choose a category to lay its documented relationships over it ---------- */
@@ -345,7 +392,6 @@
       return [at, new Set([...own, ...near])];
     };
     const pick = category => {
-      // Documented topic overlay always takes strict precedence over synthetic matrix
       if (category && (mat.p > 0 || mat.running || mat.target > 0 || mat.paused)) {
         resetMatrix(true);
       }
@@ -402,6 +448,21 @@
   if (hasMatrix) {
     netCtl.hidden = false;
     if (tableEl) matrix.fillSummaryTable(tableEl);
+    if (rowSel && colSel) {
+      matrix.fillBinSelectors(rowSel, colSel);
+      rowSel.value = '18'; // Ice-blue dense core default example
+      colSel.value = '18';
+      updateProbeOut();
+      const onProbeChange = () => {
+        const i = Number(rowSel.value) || 0, j = Number(colSel.value) || 0;
+        mat.hover = { i, j };
+        updateProbeOut();
+        updateReadout();
+        if (mat.p >= 0.85) { if (still) drawStill(); else ask(); }
+      };
+      rowSel.addEventListener('change', onProbeChange);
+      colSel.addEventListener('change', onProbeChange);
+    }
     btnGraph.addEventListener('click', () => goMatrix(0));
     btnMatrix.addEventListener('click', () => goMatrix(1));
     if (btnPause) btnPause.addEventListener('click', togglePause);
@@ -416,13 +477,13 @@
       if (tableWrap) tableWrap.hidden = !next;
       if (btnTable) btnTable.setAttribute('aria-expanded', String(next));
       if (next && btnTableClose) btnTableClose.focus({ preventScroll: true });
+      if (!next && mat.hover) { mat.hover = null; updateReadout(); if (still) drawStill(); else ask(); }
     };
     if (btnTable) btnTable.addEventListener('click', () => toggleTable());
     if (btnTableClose) btnTableClose.addEventListener('click', () => {
       toggleTable(false);
       if (btnTable) btnTable.focus({ preventScroll: true });
     });
-    // Scoped Escape strictly inside .hero-n (never global!)
     if (heroN) {
       heroN.addEventListener('keydown', e => {
         if (e.key !== 'Escape' || state.category) return;
@@ -451,6 +512,7 @@
       const changed = (hit === null) !== (mat.hover === null) || (hit && mat.hover && (hit.i !== mat.hover.i || hit.j !== mat.hover.j));
       if (changed) {
         mat.hover = hit;
+        if (hit && rowSel && colSel) { rowSel.value = String(hit.i); colSel.value = String(hit.j); updateProbeOut(); }
         updateReadout();
         if (still) drawStill(); else ask();
       }
@@ -461,7 +523,7 @@
     highlight(net.hit(box, e.clientX, e.clientY));
   });
   hero.addEventListener('pointerleave', () => {
-    if (mat.hover) { mat.hover = null; updateReadout(); if (still) drawStill(); else ask(); }
+    if (mat.hover && !mat.tableOpen) { mat.hover = null; updateReadout(); if (still) drawStill(); else ask(); }
     highlight(-1);
     lean(0, 0);
   });
@@ -482,23 +544,34 @@
   /* ---------- observe ACTUAL .hero region & tab visibility ---------- */
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => {
+      const wasVisible = heroVisible;
       heroVisible = entries.some(en => en.isIntersecting);
       if (!heroVisible) {
         cancelMatRaf();
+        cancelPrep();
         if (drifting) { cancelAnimationFrame(drifting); drifting = 0; }
-      } else if (mat.running && !mat.paused && !document.hidden && !state.category) {
-        mat.lastTs = 0;
-        mat.raf = requestAnimationFrame(tickMatrix);
+      } else if (!wasVisible) {
+        if (mat.running && !mat.paused && !document.hidden && !state.category) {
+          mat.lastTs = 0;
+          mat.raf = requestAnimationFrame(tickMatrix);
+        } else if (needsFieldRepaint && !still) {
+          ask();
+        }
+        schedulePrep();
       }
     }, { threshold: 0.01 }).observe(hero);
   }
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       cancelMatRaf();
+      cancelPrep();
       if (drifting) { cancelAnimationFrame(drifting); drifting = 0; }
-    } else if (mat.running && !mat.paused && heroVisible && !state.category) {
-      mat.lastTs = 0;
-      mat.raf = requestAnimationFrame(tickMatrix);
+    } else {
+      if (mat.running && !mat.paused && heroVisible && !state.category) {
+        mat.lastTs = 0;
+        mat.raf = requestAnimationFrame(tickMatrix);
+      }
+      schedulePrep();
     }
   });
 
@@ -522,7 +595,8 @@
   JB.heroMatrixState = () => ({
     p: mat.p, target: mat.target, running: mat.running, paused: mat.paused,
     heroVisible, tableOpen: mat.tableOpen, category: state.category, dim: state.dim,
-    layout: mat.layout, invariants: hasMatrix ? matrix.data.invariants : null
+    layout: mat.layout, paintCount, prepPending: !!prepHandle, prepRemaining: prepJobs.length,
+    invariants: hasMatrix ? matrix.data.invariants : null
   });
 
   arrange();
@@ -533,18 +607,15 @@
     if (u === 1) { exact = false; stopGrow = null; }
     if (still) return;
     paint();
-    /* prepare the later views while idle so scrolling never waits for them */
-    if (u === 1 && JB.wide()) prepare();
+    if (u === 1 && JB.wide() && !prepStarted) {
+      prepStarted = true;
+      prepJobs = [
+        () => surface.shot({ ...inField(field.getBoundingClientRect()), hi: -1 }),
+        () => surface.buildLayers(inBand(band.getBoundingClientRect()).s),
+        () => surface.shot({ ...inBand(band.getBoundingClientRect()), hi: -1 }),
+        () => surface.shot({ ...inHire(hire.getBoundingClientRect()), hi: -1 })
+      ];
+      schedulePrep();
+    }
   });
-  function prepare() {
-    const later = window.requestIdleCallback || (f => setTimeout(f, 200));
-    const jobs = [
-      () => surface.shot({ ...inField(field.getBoundingClientRect()), hi: -1 }),
-      () => surface.buildLayers(inBand(band.getBoundingClientRect()).s),
-      () => surface.shot({ ...inBand(band.getBoundingClientRect()), hi: -1 }),
-      () => surface.shot({ ...inHire(hire.getBoundingClientRect()), hi: -1 })
-    ];
-    const next = () => { const job = jobs.shift(); if (job && !still) { if (!exact && !mat.running && mat.p === 0) job(); else jobs.unshift(job); later(next); } };
-    later(next);
-  }
 })();

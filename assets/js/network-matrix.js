@@ -3,6 +3,10 @@
    JB.graph (zero duplicated graph data, density mode only) and renders smooth
    transitions strictly inside the hero graph bounding rectangle.
 
+   Uses ONE sequential luminance-monotonic color ramp shared identically by
+   all 400 cells and the legend bar; community hues remain on axis labels,
+   divider ticks, and both marginal node strips.
+
    Illustrative synthetic data only -- never represents study measurements,
    observed threats, IOCs or attribution. */
 (function () {
@@ -15,7 +19,21 @@
   const NAMES = ['Mint', 'Violet', 'Cyan', 'Ice-blue'];
   const SHORT = ['MINT', 'VIOLET', 'CYAN', 'ICE'];
   const SHORT_NARROW = ['MINT', 'VIO', 'CYAN', 'ICE'];
-  const POWER = 0.35; // Single unified monotonic density scale: brighter === strictly denser
+  const POWER = 0.35; // Single unified monotonic density scale: higher t === strictly higher rho
+
+  // Strictly luminance-monotonic sequential ramps (matching legend bar & all 400 cells)
+  const RAMP_DARK = [
+    [11, 23, 40],    // 0.00: deep slate-navy (empty cell)
+    [30, 77, 110],   // 0.33: cool ocean blue
+    [54, 168, 184],  // 0.66: crisp teal-cyan
+    [200, 251, 228]  // 1.00: bright ice-mint
+  ];
+  const RAMP_LIGHT = [
+    [240, 244, 248], // 0.00: soft ice tint (empty cell)
+    [155, 195, 217], // 0.33: muted slate blue
+    [38, 123, 156],  // 0.66: deep cerulean teal
+    [5, 59, 56]      // 1.00: dark forest-teal
+  ];
 
   const clamp = JB.clamp, lerp = JB.lerp;
   const smooth = u => { const x = clamp(u); return x * x * (3 - 2 * x); };
@@ -24,6 +42,27 @@
     Math.round(a[1] + (b[1] - a[1]) * t),
     Math.round(a[2] + (b[2] - a[2]) * t)
   ];
+
+  function rampRGB(t, dark) {
+    const stops = dark ? RAMP_DARK : RAMP_LIGHT;
+    const u = clamp(t) * (stops.length - 1);
+    const i = Math.min(stops.length - 2, Math.floor(u));
+    return mixRGB(stops[i], stops[i + 1], u - i);
+  }
+
+  function cellRGB(rho, maxRho, dark) {
+    if (rho <= 0 || maxRho <= 0) return dark ? RAMP_DARK[0] : RAMP_LIGHT[0];
+    return rampRGB(Math.pow(rho / maxRho, POWER), dark);
+  }
+
+  /* Relative WCAG luminance (0..1) for automated monotonicity tests */
+  function relLum(rgb) {
+    const lin = v => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+  }
 
   /* ---------- build matrix and verify invariants directly from JB.graph ---------- */
   function buildMatrix(graph) {
@@ -40,8 +79,10 @@
 
     const binComm = new Uint8Array(B);
     const binSize = new Int32Array(B);
+    const binLocalIdx = new Int32Array(B); // index within community (0..kb-1)
     const nodeBin = new Uint8Array(N);
     const nodeRank = new Int32Array(N);
+    const nodePos = new Float32Array(N);   // exact bin-aligned axis fraction in (0, 1)
     const commSize = [0, 0, 0, 0];
     let offset = 0, rank = 0;
 
@@ -51,19 +92,34 @@
       members.sort((a, b) => (deg[b] - deg[a]) || (a - b));
       commSize[k] = members.length;
       const kb = ALLOC[k];
-      for (let b = 0; b < kb; b++) binComm[offset + b] = k;
+      for (let b = 0; b < kb; b++) {
+        binComm[offset + b] = k;
+        binLocalIdx[offset + b] = b;
+      }
+      const binMembers = Array.from({ length: kb }, () => []);
       for (let idx = 0; idx < members.length; idx++) {
         const u = members[idx];
-        const bin = offset + Math.min(kb - 1, Math.floor((idx * kb) / members.length));
+        const local = Math.min(kb - 1, Math.floor((idx * kb) / members.length));
+        const bin = offset + local;
         nodeBin[u] = bin;
         binSize[bin]++;
         nodeRank[u] = rank++;
+        binMembers[local].push(u);
+      }
+      // Compute exact bin-aligned position: floor(nodePos[u] * B) === nodeBin[u] for every u
+      for (let local = 0; local < kb; local++) {
+        const list = binMembers[local];
+        const bin = offset + local;
+        for (let r = 0; r < list.length; r++) {
+          nodePos[list[r]] = (bin + (r + 0.5) / list.length) / B;
+        }
       }
       offset += kb;
     }
 
     const count = new Float32Array(B * B);
     const density = new Float32Array(B * B);
+    const possiblePairs = new Float32Array(B * B);
     const macroCount = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
     const macroDensity = [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]];
     let edgeTotal = 0;
@@ -85,14 +141,16 @@
 
     for (let i = 0; i < B; i++) {
       for (let j = 0; j < B; j++) {
-        const c = count[i * B + j];
+        const idx = i * B + j;
+        const c = count[idx];
         if (c !== count[j * B + i]) symmetric = false;
         if (i <= j) upperBinSum += c;
         const possible = i === j
           ? (binSize[i] * (binSize[i] - 1)) / 2
           : binSize[i] * binSize[j];
+        possiblePairs[idx] = possible;
         const rho = possible > 0 ? c / possible : 0;
-        density[i * B + j] = rho;
+        density[idx] = rho;
         if (rho > maxRho) maxRho = rho;
         if (binComm[i] === binComm[j]) { if (rho > maxRhoDiag) maxRhoDiag = rho; }
         else { if (rho > maxRhoOff) maxRhoOff = rho; }
@@ -114,17 +172,28 @@
     let binSizeSum = 0;
     for (let b = 0; b < B; b++) binSizeSum += binSize[b];
 
-    // Precompute deterministic representative edge indices for mid-morph rays (zero per-frame alloc)
+    let stripAligned = true;
+    for (let u = 0; u < N; u++) {
+      if (Math.floor(nodePos[u] * B) !== nodeBin[u]) { stripAligned = false; break; }
+    }
+
+    // Precompute deterministic representative edge indices for mid-morph rays.
+    // Tuple is [rowNode, colNode] so row/column endpoints always match the target cell.
     const rayEdges = [];
     for (let i = 0; i < graph.e.length; i++) {
       const u = graph.e[i][0], v = graph.e[i][1];
       if (u === v) continue;
-      if (graph.n[u][0] !== graph.n[v][0] || i % 7 === 0) rayEdges.push([u, v]);
+      if (graph.n[u][0] !== graph.n[v][0] || i % 7 === 0) {
+        const swap = (rayEdges.length % 2) === 1;
+        rayEdges.push(swap ? [v, u] : [u, v]);
+      }
     }
 
     return {
-      N, B, alloc: ALLOC.slice(), commSize, binComm, binSize, nodeBin, nodeRank,
-      count, density, macroCount, macroDensity, maxRho, maxRhoDiag, maxRhoOff,
+      N, B, alloc: ALLOC.slice(), commSize, binComm, binLocalIdx, binSize,
+      nodeBin, nodeRank, nodePos,
+      count, density, possiblePairs, macroCount, macroDensity,
+      maxRho, maxRhoDiag, maxRhoOff,
       totalEdges: edgeTotal, rayEdges,
       invariants: {
         nodes: N,
@@ -133,7 +202,8 @@
         binSizeSum,
         symmetric,
         edgeConserved: upperBinSum === edgeTotal,
-        macroConserved: upperMacroSum === edgeTotal
+        macroConserved: upperMacroSum === edgeTotal,
+        stripAligned
       }
     };
   }
@@ -190,11 +260,11 @@
   }
 
   /* Render M7 frame at projection p in [0, 1] strictly inside `rect` (canvas-local CSS px).
-     `opts`: { hover: { i, j } | null, highlightComm: -1..3 } */
+     All cells share ONE sequential luminance ramp; hover adds a clean outline band
+     without dimming unrelated cells or distorting perceived density. */
   function render(surface, o, rect, p, opts) {
     const P = net.colours(), x = surface.x, U = net.unit(o.s);
     const hover = (opts && opts.hover) || null;
-    const focusComm = (opts && opts.focusComm !== undefined) ? opts.focusComm : -1;
     const L = layout(rect);
     const { x0, y0, side, cell, stripGap, narrow } = L;
     const css = getComputedStyle(document.documentElement);
@@ -220,7 +290,7 @@
       surface.exact({ ...o, al: netAlpha, grow: 1, hi: -1 });
     }
 
-    // 3. Projection rays mid-morph (p: 0.08 -> 0.84)
+    // 3. Projection rays mid-morph (p: 0.08 -> 0.84) with consistent row/col endpoints
     const rayBell = Math.sin(clamp((p - 0.08) / 0.76) * Math.PI);
     const stripT = smooth(clamp(p / 0.72));
     if (rayBell > 0.025 && alphaAll > 0.05) {
@@ -229,17 +299,15 @@
       x.globalCompositeOperation = net.blend(P);
       const rays = M.rayEdges;
       for (let r = 0; r < rays.length; r++) {
-        const u = rays[r][0], v = rays[r][1];
-        const ku = G.nk[u], kv = G.nk[v], isCross = ku !== kv;
-        const bi = M.nodeBin[u], bj = M.nodeBin[v];
-        const row = r % 2 === 0 ? bi : bj;
-        const col = r % 2 === 0 ? bj : bi;
+        const rowNode = rays[r][0], colNode = rays[r][1];
+        const ku = G.nk[rowNode], kv = G.nk[colNode], isCross = ku !== kv;
+        const row = M.nodeBin[rowNode], col = M.nodeBin[colNode];
         const tx = x0 + (col + 0.5) * cell;
         const ty = y0 + (row + 0.5) * cell;
-        const ax = lerp(homeX[u], x0 - stripGap, stripT);
-        const ay = lerp(homeY[u], y0 + ((M.nodeRank[u] + 0.5) / M.N) * side, stripT);
-        const bx = lerp(homeX[v], x0 + ((M.nodeRank[v] + 0.5) / M.N) * side, stripT);
-        const by = lerp(homeY[v], y0 - stripGap, stripT);
+        const ax = lerp(homeX[rowNode], x0 - stripGap, stripT);
+        const ay = lerp(homeY[rowNode], y0 + M.nodePos[rowNode] * side, stripT);
+        const bx = lerp(homeX[colNode], x0 + M.nodePos[colNode] * side, stripT);
+        const by = lerp(homeY[colNode], y0 - stripGap, stripT);
         const rgb = isCross ? mixRGB(P.c[ku], P.c[kv], 0.5) : P.c[ku];
         x.strokeStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + ((isCross ? 0.28 : 0.14) * rayBell * alphaAll).toFixed(3) + ')';
         x.lineWidth = isCross ? 0.85 : 0.55;
@@ -251,54 +319,31 @@
       x.restore();
     }
 
-    // 4. Crisp 20x20 block-density matrix (p: 0.34 -> 1.0)
+    // 4. Crisp 20x20 block-density matrix using unified sequential luminance ramp
     const matAl = smooth(clamp((p - 0.34) / 0.42)) * alphaAll;
     if (matAl > 0.015) {
       x.save();
       x.globalCompositeOperation = 'source-over';
-      x.globalAlpha = matAl * (P.dark ? 0.92 : 0.98);
+      x.globalAlpha = matAl * (P.dark ? 0.96 : 1);
       x.fillStyle = plate;
       x.fillRect(x0 - 1, y0 - 1, side + 2, side + 2);
 
       const gap = cell < 10 ? 0.6 : 1;
       for (let i = 0; i < M.B; i++) {
-        const ci = M.binComm[i];
         for (let j = 0; j < M.B; j++) {
-          const cj = M.binComm[j];
           const cx = x0 + j * cell, cy = y0 + i * cell, cw = Math.max(1, cell - gap);
           const rho = M.density[i * M.B + j];
-          const isHot = hover && hover.i === i && hover.j === j;
-          const isCrossHair = hover && (hover.i === i || hover.j === j);
-          const isFocusedComm = focusComm < 0 || ci === focusComm || cj === focusComm;
-          let dim = 1;
-          if (hover && !isCrossHair) dim = 0.5;
-          else if (!hover && !isFocusedComm) dim = 0.34;
-
-          if (rho > 0) {
-            const norm = Math.pow(rho / M.maxRho, POWER);
-            const same = ci === cj;
-            const rgb = same ? P.c[ci] : mixRGB(P.c[ci], P.c[cj], 0.5);
-            x.globalAlpha = matAl * (0.14 + 0.86 * norm) * dim;
-            x.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
-            x.fillRect(cx + gap * 0.5, cy + gap * 0.5, cw, cw);
-          } else {
-            x.globalAlpha = matAl * (P.dark ? 0.045 : 0.065) * dim;
-            x.fillStyle = mute;
-            x.fillRect(cx + gap * 0.5, cy + gap * 0.5, cw, cw);
-          }
-          if (isHot) {
-            x.globalAlpha = 1;
-            x.strokeStyle = P.ink;
-            x.lineWidth = 1.8;
-            x.strokeRect(cx + 0.5, cy + 0.5, cw, cw);
-          }
+          const rgb = cellRGB(rho, M.maxRho, P.dark);
+          x.globalAlpha = matAl;
+          x.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
+          x.fillRect(cx + gap * 0.5, cy + gap * 0.5, cw, cw);
         }
       }
 
-      // Community macro-block dividers ([6, 6, 6, 2])
-      x.globalAlpha = matAl * 0.9;
+      // Community macro-block dividers ([6, 6, 6, 2]) + subtle community color ticks
+      x.globalAlpha = matAl * 0.85;
       x.strokeStyle = rule;
-      x.lineWidth = 1.15;
+      x.lineWidth = 1.1;
       x.strokeRect(x0 + 0.5, y0 + 0.5, side - 1, side - 1);
       let acc = 0;
       for (let k = 0; k < 3; k++) {
@@ -310,15 +355,34 @@
         x.stroke();
       }
 
-      // Community labels along top & left axes
+      // Non-distorting hover/selected crosshair band + sharp cell outline (zero cell dimming!)
+      if (hover) {
+        const hi = hover.i, hj = hover.j;
+        x.globalAlpha = matAl * 0.72;
+        x.strokeStyle = P.ink;
+        x.lineWidth = 1;
+        x.strokeRect(x0 + 0.5, y0 + hi * cell + 0.5, side - 1, cell - 1);
+        x.strokeRect(x0 + hj * cell + 0.5, y0 + 0.5, cell - 1, side - 1);
+        x.globalAlpha = 1;
+        x.strokeStyle = P.ink;
+        x.lineWidth = 2;
+        x.strokeRect(x0 + hj * cell + 0.5, y0 + hi * cell + 0.5, Math.max(1, cell - gap), Math.max(1, cell - gap));
+      }
+
+      // Community labels and hue marker ticks along top & left axes
       x.font = '600 ' + (narrow ? 9 : 10) + 'px "Geist Mono", ui-monospace, monospace';
       x.textBaseline = 'middle';
       acc = 0;
       for (let k = 0; k < 4; k++) {
+        const start = acc * cell;
         const span = M.alloc[k] * cell;
-        const mid = acc * cell + span / 2;
-        x.globalAlpha = matAl * (focusComm < 0 || focusComm === k ? 1 : 0.45);
-        x.fillStyle = css.getPropertyValue('--n' + k).trim();
+        const mid = start + span / 2;
+        const hue = css.getPropertyValue('--n' + k).trim();
+        x.globalAlpha = matAl;
+        x.fillStyle = hue;
+        // Thin community color bar directly beside each axis strip
+        x.fillRect(x0 + start + 1, y0 - 2.5, span - 2, 2);
+        x.fillRect(x0 - 2.5, y0 + start + 1, 2, span - 2);
         x.textAlign = 'center';
         x.fillText(names[k], x0 + mid, y0 - stripGap - (narrow ? 12 : 14));
         x.textAlign = 'right';
@@ -326,23 +390,21 @@
         acc += M.alloc[k];
       }
 
-      // Unified monotonic density legend strip beneath matrix (truthful scale: 0 -> max rho)
-      const barW = Math.min(narrow ? 110 : 140, side * 0.44);
-      const barH = 6;
+      // Unified sequential legend strip matching EXACTLY cellRGB(frac * maxRho, maxRho, P.dark)
+      const barW = Math.min(narrow ? 116 : 152, side * 0.46);
+      const barH = 7;
       const bx = x0 + side - barW;
       const by = y0 + side + (narrow ? 12 : 15);
-      x.globalAlpha = matAl * 0.92;
-      const steps = 16;
+      x.globalAlpha = matAl;
+      const steps = 24;
       for (let s = 0; s < steps; s++) {
-        const frac = (s + 0.5) / steps;
-        const a = 0.14 + 0.86 * Math.pow(frac, POWER);
-        x.fillStyle = P.dark
-          ? 'rgba(241,246,252,' + a.toFixed(3) + ')'
-          : 'rgba(10,22,38,' + a.toFixed(3) + ')';
+        const frac = s / (steps - 1);
+        const rgb = cellRGB(frac * M.maxRho, M.maxRho, P.dark);
+        x.fillStyle = 'rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ')';
         x.fillRect(bx + (s * barW) / steps, by, barW / steps + 0.5, barH);
       }
       x.strokeStyle = rule;
-      x.lineWidth = 0.8;
+      x.lineWidth = 0.85;
       x.strokeRect(bx, by, barW, barH);
       x.font = '500 ' + (narrow ? 8.5 : 9.5) + 'px "Geist Mono", ui-monospace, monospace';
       x.fillStyle = mute;
@@ -350,18 +412,18 @@
       x.textAlign = 'left';
       x.fillText('0', bx, by + barH + 4);
       x.textAlign = 'right';
-      x.fillText('rho ' + M.maxRho.toFixed(3), bx + barW, by + barH + 4);
+      x.fillText((M.maxRho * 100).toFixed(1) + '%', bx + barW, by + barH + 4);
       x.textAlign = 'left';
-      x.fillText(M.B + 'x' + M.B + ' density (rho^0.35)', x0, by + barH + 4);
+      x.fillText('Density (rho^0.35)', x0, by + barH + 4);
 
       x.restore();
     }
 
-    // 5. Nodes glide cleanly from approved positions onto both row and column strips
+    // 5. Nodes glide cleanly from approved positions onto exact bin-aligned row & column strips
     const scale = lerp(1, 0.56, stripT);
     const arcScale = Math.sin(stripT * Math.PI);
     for (let i = 0; i < G.count; i++) {
-      const frac = (M.nodeRank[i] + 0.5) / M.N;
+      const frac = M.nodePos[i];
       const arc = arcScale * (G.nz[i] - 0.35);
       rowX[i] = lerp(homeX[i], x0 - stripGap, stripT) - arc * 15;
       rowY[i] = lerp(homeY[i], y0 + frac * side, stripT);
@@ -384,15 +446,27 @@
     return { i, j };
   }
 
-  /* Populate the accessible 4x4 community summary table with exact computed values */
+  function binLabel(b) {
+    return NAMES[M.binComm[b]] + ' ' + b + ' (' + M.binSize[b] + ')';
+  }
+
+  function describePair(i, j) {
+    const idx = i * M.B + j;
+    const c = M.count[idx];
+    const p = M.possiblePairs[idx];
+    const rho = M.density[idx];
+    return NAMES[M.binComm[i]] + ' bin ' + i + ' / ' + NAMES[M.binComm[j]] + ' bin ' + j +
+      ': ' + c + ' of ' + p.toLocaleString() + ' pairs, density ' + (rho * 100).toFixed(2) + '% (synthetic)';
+  }
+
+  /* Populate accessible 4x4 community summary table AND accessible 20x20 bin selectors */
   function fillSummaryTable(tableEl) {
     if (!tableEl) return;
     const cap = document.createElement('caption');
     cap.textContent = 'Synthetic 4x4 community edge counts and densities (illustrative data only, ' + M.totalEdges.toLocaleString() + ' undirected edges).';
     const thead = document.createElement('thead');
     const hr = document.createElement('tr');
-    const corner = document.createElement('td');
-    hr.appendChild(corner);
+    hr.appendChild(document.createElement('td'));
     for (let b = 0; b < 4; b++) {
       const th = document.createElement('th');
       th.scope = 'col';
@@ -409,9 +483,7 @@
       tr.appendChild(rh);
       for (let b = 0; b < 4; b++) {
         const td = document.createElement('td');
-        const c = M.macroCount[a][b];
-        const rho = M.macroDensity[a][b];
-        td.textContent = c + ' (' + (rho * 100).toFixed(2) + '%)';
+        td.textContent = M.macroCount[a][b] + ' (' + (M.macroDensity[a][b] * 100).toFixed(2) + '%)';
         tr.appendChild(td);
       }
       tbody.appendChild(tr);
@@ -420,12 +492,30 @@
     tableEl.append(cap, thead, tbody);
   }
 
+  function fillBinSelectors(rowSel, colSel) {
+    [rowSel, colSel].forEach(sel => {
+      if (!sel) return;
+      sel.textContent = '';
+      for (let b = 0; b < M.B; b++) {
+        const opt = document.createElement('option');
+        opt.value = String(b);
+        opt.textContent = binLabel(b);
+        sel.appendChild(opt);
+      }
+    });
+  }
+
   JB.matrix = {
     data: M,
     names: NAMES,
     layout,
     render,
     hitCell,
-    fillSummaryTable
+    cellRGB,
+    relLum,
+    binLabel,
+    describePair,
+    fillSummaryTable,
+    fillBinSelectors
   };
 })();

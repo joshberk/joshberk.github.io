@@ -156,11 +156,19 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           const first = await shot();
           await calm.mouse.move(900, 300); await calm.mouse.wheel(0, 500); await calm.waitForTimeout(400);
           ok(first.split(',').length === 3 && first === await shot(), 'reduced motion gives still drawings', first);
-          // Reduced motion still allows instant Matrix snap without animation loop
+          // Reduced motion still allows instant Matrix snap AND pointer readout without running loop
+          await calm.evaluate(() => scrollTo(0, 0));
+          await calm.waitForTimeout(100);
           await calm.click('[data-net-view="matrix"]');
-          await calm.waitForTimeout(120);
+          await calm.waitForTimeout(150);
           const rmState = await calm.evaluate(() => window.JB.heroMatrixState());
           ok(rmState.p === 1 && !rmState.running, 'reduced motion snaps Matrix instantly without running loop', rmState);
+          const rmCell = { x: rmState.layout.x0 + 18.5 * rmState.layout.cell, y: rmState.layout.y0 + 18.5 * rmState.layout.cell };
+          const cvRect = await calm.locator('.field .net-still').boundingBox();
+          await calm.mouse.move(cvRect.x + rmCell.x, cvRect.y + rmCell.y);
+          await calm.waitForTimeout(120);
+          const rmReadout = await calm.evaluate(() => ({ hidden: document.getElementById('netReadout').hidden, text: document.getElementById('netReadout').textContent }));
+          ok(!rmReadout.hidden && /Ice-blue bin 18/.test(rmReadout.text) && /8\.14%/.test(rmReadout.text), 'reduced motion desktop hover shows bin readout', rmReadout);
           await calm.click('[data-net-view="graph"]');
           await calm.waitForTimeout(120);
           ok((await calm.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'reduced motion snaps back to Graph');
@@ -170,17 +178,34 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           const page = await open('/');
           await page.waitForTimeout(3000);
           const inv = await page.evaluate(() => {
-            const m = window.JB.matrix.data;
-            let densOk = true;
+            const mx = window.JB.matrix, m = mx.data;
+            let densOk = true, alignOk = true;
+            for (let u = 0; u < m.N; u++) {
+              if (Math.floor(m.nodePos[u] * m.B) !== m.nodeBin[u]) alignOk = false;
+            }
+            const pairs = [];
             for (let i = 0; i < m.B; i++) for (let j = 0; j < m.B; j++) {
               const c = m.count[i * m.B + j];
               const p = i === j ? (m.binSize[i] * (m.binSize[i] - 1)) / 2 : m.binSize[i] * m.binSize[j];
-              if (Math.abs(m.density[i * m.B + j] - (p > 0 ? c / p : 0)) > 1e-6) densOk = false;
-              if (m.density[i * m.B + j] !== m.density[j * m.B + i]) densOk = false;
+              const rho = m.density[i * m.B + j];
+              if (Math.abs(rho - (p > 0 ? c / p : 0)) > 1e-6) densOk = false;
+              if (rho !== m.density[j * m.B + i]) densOk = false;
+              pairs.push(rho);
             }
-            return { ...m.invariants, densOk, B: m.B, maxRho: m.maxRho, macroSum: m.macroCount.reduce((s, r, a) => s + r.reduce((t, v, b) => t + (a <= b ? v : 0), 0), 0) };
+            pairs.sort((a, b) => a - b);
+            const uniq = pairs.filter((v, idx) => idx === 0 || v > pairs[idx - 1]);
+            let darkMono = true, lightMono = true;
+            for (let idx = 1; idx < uniq.length; idx++) {
+              if (mx.relLum(mx.cellRGB(uniq[idx], m.maxRho, true)) < mx.relLum(mx.cellRGB(uniq[idx - 1], m.maxRho, true)) - 1e-9) darkMono = false;
+              if (mx.relLum(mx.cellRGB(uniq[idx], m.maxRho, false)) > mx.relLum(mx.cellRGB(uniq[idx - 1], m.maxRho, false)) + 1e-9) lightMono = false;
+            }
+            const lum00d = mx.relLum(mx.cellRGB(m.density[0], m.maxRho, true));
+            const lum66d = mx.relLum(mx.cellRGB(m.density[6 * m.B + 6], m.maxRho, true));
+            const lum00l = mx.relLum(mx.cellRGB(m.density[0], m.maxRho, false));
+            const lum66l = mx.relLum(mx.cellRGB(m.density[6 * m.B + 6], m.maxRho, false));
+            return { ...m.invariants, densOk, alignOk, darkMono, lightMono, pairOrderOk: (m.density[6 * m.B + 6] > m.density[0] ? (lum66d > lum00d && lum66l < lum00l) : true), B: m.B, maxRho: m.maxRho, macroSum: m.macroCount.reduce((s, r, a) => s + r.reduce((t, v, b) => t + (a <= b ? v : 0), 0), 0) };
           });
-          ok(inv.nodes === 1279 && inv.edges === 2771 && inv.selfLoops === 0 && inv.binSizeSum === 1279 && inv.symmetric && inv.edgeConserved && inv.macroConserved && inv.densOk && inv.B === 20 && inv.macroSum === 2771, 'matrix invariants verified', inv);
+          ok(inv.nodes === 1279 && inv.edges === 2771 && inv.selfLoops === 0 && inv.binSizeSum === 1279 && inv.symmetric && inv.edgeConserved && inv.macroConserved && inv.densOk && inv.alignOk && inv.stripAligned && inv.darkMono && inv.lightMono && inv.pairOrderOk && inv.B === 20 && inv.macroSum === 2771, 'matrix invariants, strip alignment, and monotonic luminance verified', inv);
 
           // Touch targets >= 44x44 and controls strictly outside .field surface at desktop & mobile
           for (const vw of [1440, 390, 320]) {
@@ -216,6 +241,8 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           }))));
           const pPaused = await page.evaluate(() => window.JB.heroMatrixState());
           ok(pPaused.paused && pPaused.p > 0 && pPaused.p < 1, 'matrix transition pauses mid-flight', pPaused);
+          // Idle prepare queue must not spin-retry while Matrix is paused/open
+          ok(!pPaused.prepPending, 'idle prepare queue suspended while Matrix open', pPaused);
           await page.click('#themeToggle');
           await page.waitForTimeout(250);
           const pAfterTheme = await page.evaluate(() => window.JB.heroMatrixState());
@@ -223,7 +250,7 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           await page.click('[data-net-pause]');
           await page.waitForTimeout(1400);
           const pDone = await page.evaluate(() => window.JB.heroMatrixState());
-          ok(pDone.p === 1 && !pDone.running && !pDone.paused, 'matrix settles cleanly at p=1', pDone);
+          ok(pDone.p === 1 && !pDone.running && !pDone.paused && !pDone.prepPending, 'matrix settles cleanly at p=1 with zero pending prep', pDone);
 
           // Zero idle rAF when settled
           const idleRafs = await page.evaluate(() => new Promise(res => {
@@ -242,9 +269,13 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           });
           ok(boundsOk.x0 >= boundsOk.heroTextRight - 2 && boundsOk.x0 >= boundsOk.fieldLeft && boundsOk.rightEdge <= boundsOk.fieldRight + 2, 'matrix contained inside .field and clear of hero text', boundsOk);
 
-          // Accessible 4x4 table opens and closes with Escape
+          // Accessible 4x4 table AND 20x20 bin lookup selectors work by keyboard/touch
           await page.click('[data-net-table]');
           ok(await page.locator('#matrixTable tbody tr').count() === 4 && await page.locator('#matrixTable td').count() === 17, 'accessible 4x4 density table populated');
+          await page.selectOption('#matBinRow', '0');
+          await page.selectOption('#matBinCol', '18');
+          const probeTxt = await page.innerText('#matProbeOut');
+          ok(/Mint bin 0 \/ Ice-blue bin 18/.test(probeTxt) && /pairs, density/.test(probeTxt), 'accessible 20x20 bin lookup reports pair density', probeTxt);
           await page.keyboard.press('Escape');
           ok(await page.locator('#matrixTableWrap').isHidden(), 'Escape closes density table');
 
@@ -270,13 +301,33 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           ok(!page.problems.length, 'matrix lifecycle has zero errors', page.problems);
           await done(page);
 
-          // Canvas 2D failure fallback
-          const fb = await open('/');
-          await fb.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
-          await fb.goto(BASE + '/', { waitUntil: 'load' });
-          await fb.waitForTimeout(200);
-          ok(await fb.locator('.field .net-fallback').count() === 1 && await fb.locator('.net-ctl').isHidden(), 'canvas failure shows static fallback and hides controls');
-          await done(fb);
+          // Mobile offscreen paint gate: hovering .three / .cases below hero must not repaint #net
+          const mob = await open('/', { viewport: { width: 390, height: 844 } });
+          await mob.waitForTimeout(2600);
+          await mob.evaluate(() => scrollTo(0, document.querySelector('.areas').offsetTop));
+          await mob.waitForTimeout(250);
+          const pcBefore = await mob.evaluate(() => window.JB.heroMatrixState().paintCount);
+          await mob.locator('.three [data-hi]').first().hover();
+          await mob.locator('.cases li').first().hover();
+          await mob.waitForTimeout(200);
+          const pcAfter = await mob.evaluate(() => window.JB.heroMatrixState().paintCount);
+          ok(pcAfter === pcBefore, 'mobile offscreen hover does not repaint hidden hero canvas', { pcBefore, pcAfter });
+          await mob.evaluate(() => scrollTo(0, 0));
+          await mob.waitForTimeout(250);
+          const pcReturn = await mob.evaluate(() => window.JB.heroMatrixState().paintCount);
+          ok(pcReturn >= pcBefore + 1 && pcReturn <= pcBefore + 2, 'mobile re-entry repaints hero canvas', { pcBefore, pcReturn });
+          await done(mob);
+
+          // Canvas 2D failure fallback visibly renders at BOTH 320px and 390px
+          for (const fw of [1440, 390, 320]) {
+            const fb = await open('/', { viewport: { width: fw, height: 800 } });
+            await fb.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+            await fb.goto(BASE + '/', { waitUntil: 'load' });
+            await fb.waitForTimeout(200);
+            const fbox = await fb.locator('.field .net-fallback').boundingBox();
+            ok(await fb.locator('.field .net-fallback').isVisible() && fbox && fbox.width > 180 && fbox.height > 140 && await fb.locator('.net-ctl').isHidden(), `canvas failure fallback visible and controls hidden at ${fw}px`, fbox);
+            await done(fb);
+          }
         })(),
         (async () => { /* explorers and cases */
           for (const url of ['/research/', '/publications/']) {

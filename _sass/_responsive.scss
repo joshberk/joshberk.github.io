@@ -182,6 +182,9 @@
   .field > * {
     display: none !important;
   }
+  .field > .net-fallback {
+    display: block !important;
+  }
   .hero-c {
     position: static;
     min-height: 0;
