@@ -11,6 +11,7 @@ manuscripts:
     authorship: "Last author"
     status: "Accepted"
     venue: "2026 IEEE International Conference on Smart Data"
+scripts: [network-data, network, relationships, explorer]
 ---
 
 {% comment %}
@@ -21,94 +22,127 @@ manuscripts:
   Advisor, dates and Study 1 figures are as in the mock / current site.
 {% endcomment %}
 
-<div class="rd-wrap">
-  <section class="rd-hero">
-    <p class="rd-kicker">PhD Research · University of Cincinnati</p>
-    <h1>Measuring the I2P hidden-service ecosystem</h1>
-    <p class="rd-lead">How do I2P eepsites link to each other, how fast do they appear and disappear, and do the answers hold on Tor and Freenet? I answer these with application-layer crawling and a directed multiplex graph that joins network-layer and application-layer views of the same network.</p>
-    <p class="rd-meta"><span>Advisor: Dr. Jacques Bou Abdo</span><span>2024 – present</span><span>Dissertation expected Apr 2028</span></p>
-  </section>
-
-  <section class="rd-section">
+<article>
+  <header class="nh">
+    <div class="nh-t">
+      <p class="kick">PhD Research · University of Cincinnati</p>
+      <h1>Measuring the I2P hidden-service ecosystem</h1>
+      <p class="rd big">How do I2P eepsites link to each other, how fast do they appear and disappear, and do the answers hold on Tor and Freenet? I answer these with application-layer crawling and a directed multiplex graph that joins network-layer and application-layer views of the same network.</p>
+      <p class="by"><span>Advisor: Dr. Jacques Bou Abdo</span><span>2024 – present</span><span>Dissertation expected Apr 2028</span></p>
+    </div>
+    {% include network-banner.html community=0 %}
+  </header>
+  <section class="blk">
     <h2>Three studies</h2>
-    <div class="rd-grid-3">
-      <article class="rd-study">
-        <div class="rd-study-bar"><i style="width:100%"></i></div>
-        <div class="rd-study-top"><span>Study 1</span><span class="rd-pill rd-pill-ok">Complete</span></div>
+    <ol class="prog3">
+      <li class="s0"><div class="stn" aria-hidden="true">
+          <i style="--p:100"></i></div>
+        <p class="sn"><b>Study 1</b><span class="st st-complete">Complete</span></p>
         <h3>Crawler coverage and resilience</h3>
-        <p>Can an application-layer crawler find and keep up with I2P hidden services, and how much does it miss?</p>
+        <p class="rd q">Can an application-layer crawler find and keep up with I2P hidden services, and how much does it miss?</p>
         <dl>
-          <dt>Crawled</dt><dd><strong>1,400 eepsites</strong></dd>
-          <dt>Extracted</dt><dd><strong>366,304 hyperlinks</strong></dd>
-          <dt>Data</dt><dd><a href="https://doi.org/10.21227/rkan-zq07">IEEE DataPort, DOI</a></dd>
+          <div>
+            <dt>Crawled</dt>
+            <dd><strong>1,400 eepsites</strong></dd>
+          </div>
+          <div>
+            <dt>Extracted</dt>
+            <dd><strong>366,304 hyperlinks</strong></dd>
+          </div>
+          <div>
+            <dt>Data</dt>
+            <dd><a href="https://doi.org/10.21227/rkan-zq07">IEEE DataPort, DOI</a></dd>
+          </div>
         </dl>
-      </article>
-      <article class="rd-study">
-        <div class="rd-study-bar"><i class="amber" style="width:45%"></i></div>
-        <div class="rd-study-top"><span>Study 2</span><span class="rd-pill rd-pill-amber">In progress</span></div>
+      </li>
+      <li class="s1"><div class="stn" aria-hidden="true">
+          <i style="--p:45"></i></div>
+        <p class="sn"><b>Study 2</b><span class="st st-in-progress">In progress</span></p>
         <h3>Eepsite churn and link-graph change</h3>
-        <p>How quickly do eepsites appear, vanish and rewire, and what does that say about the ecosystem&rsquo;s stability?</p>
+        <p class="rd q">How quickly do eepsites appear, vanish and rewire, and what does that say about the ecosystem’s stability?</p>
         <dl>
-          <dt>Code</dt><dd><a href="https://github.com/joshberk/XL-I2P-Study2">GitHub repository</a></dd>
-          <dt>Target</dt><dd>[Expected completion]</dd>
+          <div>
+            <dt>Code</dt>
+            <dd><a href="https://github.com/joshberk/XL-I2P-Study2">GitHub repository</a></dd>
+          </div>
+          <div>
+            <dt>Target</dt>
+            <dd>[Expected completion]</dd>
+          </div>
         </dl>
-      </article>
-      <article class="rd-study">
-        <div class="rd-study-bar"><i style="width:0%"></i></div>
-        <div class="rd-study-top"><span>Study 3</span><span class="rd-pill rd-pill-grey">Planned</span></div>
+      </li>
+      <li class="s2"><div class="stn" aria-hidden="true">
+          <i style="--p:0"></i></div>
+        <p class="sn"><b>Study 3</b><span class="st st-planned">Planned</span></p>
         <h3>Generalizing to Tor and Freenet</h3>
-        <p>Do the same collection methods and graph findings carry over to other anonymity networks?</p>
+        <p class="rd q">Do the same collection methods and graph findings carry over to other anonymity networks?</p>
         <dl>
-          <dt>Start</dt><dd>[Planned start]</dd>
+          <div>
+            <dt>Start</dt>
+            <dd>[Planned start]</dd>
+          </div>
         </dl>
-      </article>
+      </li>
+    </ol>
+  </section>
+  <section class="blk ex">
+    <h2 class="vh">Documented relationships</h2>
+    {% include relationship-explorer.html view="r" %}
+  </section>
+  <figure class="plate">
+    <div>
+      {% include picture.html src="/assets/images/eepsite-graph-light.png" webp="/assets/images/optimized/eepsite-graph-light.webp" alt="Illustrative representation of an eepsite relationship graph, showing clusters, hubs, and isolated sites" width="1672" height="941" %}
     </div>
-  </section>
-
-  <section class="rd-section">
-    <div class="rd-fig rd-fig-lg rd-fig-img"><img src="{{ '/assets/images/eepsite-graph-light.png' | relative_url }}" alt="Illustrative representation of an eepsite relationship graph, showing clusters, hubs, and isolated sites" width="1672" height="941" loading="lazy" /></div>
-    <p class="rd-caption"><strong>Fig. 01.</strong> This is an illustrative eepsite relationship graph, not Study 1 data. It shows clusters, hubs, and isolated sites in a hidden-service ecosystem.</p>
-  </section>
-
-  <section class="rd-section">
+    <figcaption><strong>Fig. 01.</strong> This is an illustrative eepsite relationship graph, not Study 1 data. It shows clusters, hubs, and isolated sites in a hidden-service ecosystem.</figcaption>
+  </figure>
+  <section class="blk how">
     <h2>How the work is done</h2>
-    <div class="rd-cols-3">
-      <div>
-        <h3>Collection</h3>
-        <p>Application-layer crawling of eepsites, with coverage checked against a validation set.</p>
+    <div class="how-g">
+      <div class="how-l">
+        <div>
+          <h3>Collection</h3>
+          <p class="rd">Application-layer crawling of eepsites, with coverage checked against a validation set.</p>
+        </div>
+        <div>
+          <h3>Analysis</h3>
+          <p class="rd">A directed multiplex graph joins application-layer hyperlinks with network-layer relationships between the same sites.</p>
+        </div>
+        <div>
+          <h3>Reproducibility</h3>
+          <p class="rd">Datasets go to IEEE DataPort and code to GitHub, so results can be checked and rerun.</p>
+        </div>
       </div>
-      <div>
-        <h3>Analysis</h3>
-        <p>A directed multiplex graph joins application-layer hyperlinks with network-layer relationships between the same sites.</p>
-      </div>
-      <div>
-        <h3>Reproducibility</h3>
-        <p>Datasets go to IEEE DataPort and code to GitHub, so results can be checked and rerun.</p>
-      </div>
-    </div>
-    <div class="rd-card" style="margin-top:24px;">
-      <p><strong>Research ethics.</strong> This work measures structure, not people. It does not identify or attribute real-world actors, and operational details that could aid abuse are left out of public write-ups.</p>
-    </div>
-  </section>
-
-  <section class="rd-section">
-    <div class="rd-section-head"><h2>Papers from this work</h2><a href="{{ '/publications/' | relative_url }}">All publications →</a></div>
-    <div class="rd-card">
-      <div class="rd-paper">
-        <span class="rd-pill rd-pill-ok">Accepted</span>
-        <div><h3>Chrono-GINE: Chronological Edge-Aware GIN for I2P Behavior Modeling</h3><p>IEEE Intl. Conf. on Smart Data 2026 · Last author</p></div>
-      </div>
-      <div class="rd-paper">
-        <span class="rd-pill rd-pill-ok">Accepted</span>
-        <div><h3>A Behavioral Temporal Graph Neural Network Framework for Detecting Botnets</h3><p>IEEE iThings 2026 · Second author</p></div>
-      </div>
+      <aside class="mnote">
+        <p><strong>Research ethics.</strong> This work measures structure, not people. It does not identify or attribute real-world actors, and operational details that could aid abuse are left out of public write-ups.</p>
+      </aside>
     </div>
   </section>
-
-  <section class="rd-section">
-    <div class="rd-card">
-      <div class="rd-section-head" style="margin-bottom:8px;"><div><p class="rd-kicker" style="margin-bottom:4px;">Lab Build</p><h3 style="margin:0;">Building a malware reversing lab on Proxmox</h3></div><a href="{{ '/research/malware-reversing-lab/' | relative_url }}" class="btn btn-outline">Read the write-up</a></div>
-      <p>The isolated analysis environment behind the investigations, written up so others can build it.</p>
-    </div>
+  <section class="blk">
+    <h2>Papers from this work</h2>
+    <ol class="cites">
+      <li class="cite"><div class="cs">
+          <span class="st st-accepted">Accepted</span></div>
+        <div>
+          <h3>Chrono-GINE: Chronological Edge-Aware GIN for I2P Behavior Modeling</h3>
+          <p>IEEE Intl. Conf. on Smart Data 2026 · Last author</p>
+        </div>
+      </li>
+      <li class="cite"><div class="cs">
+          <span class="st st-accepted">Accepted</span></div>
+        <div>
+          <h3>A Behavioral Temporal Graph Neural Network Framework for Detecting Botnets</h3>
+          <p>IEEE iThings 2026 · Second author</p>
+        </div>
+      </li>
+    </ol>
+    <p><a href="{{ '/publications/' | relative_url }}">All publications<span class="ar"> →</span></a></p>
   </section>
-</div>
+  <section class="blk lab">
+    <div>
+      <p class="kick">Lab Build</p>
+      <h2>Building a malware reversing lab on Proxmox</h2>
+      <p class="rd big">The isolated analysis environment behind the investigations, written up so others can build it.</p>
+    </div>
+    <p><a href="{{ '/research/malware-reversing-lab/' | relative_url }}" class="btn">Read the write-up</a></p>
+  </section>
+</article>
