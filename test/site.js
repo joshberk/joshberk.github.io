@@ -1,0 +1,256 @@
+/* Checks a built copy of the site served at BASE (default http://localhost:4000).
+     node test/site.js [pages|behaviour|accessibility|relationships|all]
+   BROWSER=firefox or webkit runs the same checks in another engine. */
+const playwright = require('playwright');
+const fs = require('fs'), path = require('path');
+const BASE = process.env.BASE || 'http://localhost:4000';
+const ENGINE = process.env.BROWSER || 'chromium';
+const part = process.argv[2] || 'all';
+const WIDTHS = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560];
+const OUTSIDE = /googletagmanager|google-analytics|jsdelivr/;
+
+let passed = 0; const failed = [];
+const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name); console.log('FAIL', name, detail === undefined ? '' : '-> ' + JSON.stringify(detail).slice(0, 600)); } };
+
+(async () => {
+  const browser = await playwright[ENGINE].launch();
+  const pathsOf = xml => [...xml.matchAll(/<loc>([^<]+)/g)].map(m => new URL(m[1]).pathname);
+  const pages = pathsOf(await (await fetch(BASE + '/sitemap.xml')).text()).filter(p => !/\.(pdf|html)$/.test(p));
+
+  /* a page that records script errors, policy violations and failed local requests */
+  const open = async (url, options = {}, theme) => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, ...options });
+    await context.route(OUTSIDE, r => r.abort());
+    if (theme) await context.addInitScript(t => { if (!sessionStorage.set) { localStorage.setItem('theme', t); sessionStorage.set = 1; } }, theme);
+    const page = await context.newPage();
+    page.problems = [];
+    page.on('pageerror', e => page.problems.push('error: ' + e.message));
+    page.on('console', m => { if (/Content.Security.Policy|Refused to/i.test(m.text()) && !OUTSIDE.test(m.text())) page.problems.push('policy: ' + m.text()); });
+    page.on('response', r => { if (r.status() >= 400 && r.url().startsWith(BASE)) page.problems.push(r.status() + ' ' + r.url()); });
+    if (url) await page.goto(BASE + url, { waitUntil: 'load' });
+    return page;
+  };
+  const done = page => page.context().close();
+  const pool = async (items, size, work) => { const queue = [...items]; await Promise.all(Array.from({ length: size }, async () => { while (queue.length) await work(queue.shift()); })); };
+
+  const parts = {
+    /* every page at every width, links, anchors, images, no JavaScript, print */
+    async pages() {
+      const known = new Map();
+      const fetched = async p => { if (!known.has(p)) known.set(p, fetch(BASE + p).then(async r => ({ status: r.status, type: r.headers.get('content-type') || '', text: /html/.test(r.headers.get('content-type') || '') ? await r.text() : '' }))); return known.get(p); };
+      await pool(pages, 4, async url => {
+        const page = await open(url);
+        for (const width of WIDTHS) {
+          await page.setViewportSize({ width, height: width < 700 ? 800 : 900 });
+          await page.waitForTimeout(120);
+          const wide = await page.evaluate(() => {
+            const w = document.documentElement.clientWidth, scrolls = e => { for (let p = e.parentElement; p; p = p.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(p).overflowX)) return true; return false; };
+            return { over: document.documentElement.scrollWidth - w, cut: [...document.querySelectorAll('main *,header *,footer *')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.right > w + 1 || r.left < -1) && getComputedStyle(e).position !== 'fixed' && !(e instanceof SVGElement) && e.tagName !== 'CANVAS' && !e.closest('.vh') && !scrolls(e); }).slice(0, 4).map(e => e.tagName + '.' + e.className) };
+          });
+          ok(wide.over <= 0 && !wide.cut.length, `${url} fits ${width}px`, wide);
+        }
+        const facts = await page.evaluate(() => ({
+          h1: document.querySelectorAll('h1').length,
+          alts: [...document.images].filter(i => !i.hasAttribute('alt')).map(i => i.src),
+          ids: [...document.querySelectorAll('[id]')].map(e => e.id).filter((id, i, a) => a.indexOf(id) !== i),
+          links: [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')),
+          assets: [...document.querySelectorAll('img')].map(i => new URL(i.src).pathname),
+          sizes: [...document.images].filter(i => !i.getAttribute('width') || !i.getAttribute('height')).map(i => i.src),
+          noindex: !!document.querySelector('meta[name=robots][content*=noindex]')
+        }));
+        ok(facts.h1 === 1, url + ' has one h1', facts.h1);
+        ok(!facts.alts.length, url + ' images have alt text', facts.alts);
+        ok(!facts.sizes.length, url + ' images reserve their space', facts.sizes);
+        ok(!facts.ids.length, url + ' ids are unique', facts.ids);
+        ok(!facts.noindex, url + ' can be indexed');
+        ok(!facts.links.some(l => /\[\.\]|hxxp/i.test(l)), url + ' defanged indicators are not links');
+        for (const src of new Set(facts.assets)) ok((await fetched(src)).status === 200, `${url} image ${src}`);
+        for (const href of new Set(facts.links)) {
+          if (/^(https?:|mailto:|tel:)/.test(href)) continue;
+          const target = new URL(href, BASE + url), res = await fetched(target.pathname);
+          ok(res.status === 200, `${url} link ${href}`, res.status);
+          const id = decodeURIComponent(target.hash.slice(1));
+          if (id && target.pathname !== url) ok(res.text.includes(`id="${id}"`), `${url} anchor ${href}`);
+          else if (id) ok(await page.evaluate(i => !!document.getElementById(i), id), `${url} anchor ${href}`);
+        }
+        ok(!page.problems.length, url + ' loads without errors', page.problems);
+        await page.emulateMedia({ media: 'print' });
+        ok(await page.evaluate(() => document.querySelector('main').innerText.length > 200 && getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)'), url + ' prints on white');
+        await done(page);
+
+        const plain = await open(url, { javaScriptEnabled: false });
+        const visible = await plain.locator('main').innerText();
+        ok(visible.length > 300 && await plain.locator('#nav a').first().isVisible(), url + ' is readable without JavaScript', visible.length);
+        await done(plain);
+        const small = await open(url, { javaScriptEnabled: false, viewport: { width: 390, height: 800 } });
+        ok(await small.locator('#nav a').first().isVisible(), url + ' has navigation on phones without JavaScript');
+        await done(small);
+      });
+      const feed = await (await fetch(BASE + '/feed.xml')).text();
+      ok(/<(feed|rss)/.test(feed), 'feed is served');
+      for (const [from, to] of Object.entries({ '/blog/': '/investigations/', '/blog/inside-encryptodera.html': '/investigations/inside-encryptodera/', '/blog/operation-dockshock.html': '/investigations/solvi-systems/', '/blog/valdoria-votes.html': '/investigations/valdoria-votes/' }))
+        ok((await fetched(from)).text.includes(to), `${from} redirects to ${to}`);
+    },
+
+    async behaviour() {
+      await Promise.all([
+        (async () => { /* theme */
+          const page = await open('/');
+          const theme = () => page.evaluate(() => document.documentElement.dataset.theme);
+          ok(await theme() === 'dark', 'dark is the default theme');
+          await page.click('#themeToggle');
+          await page.waitForTimeout(500);
+          ok(await theme() === 'light', 'theme switches');
+          await page.goto(BASE + '/research/');
+          ok(await theme() === 'light', 'theme is kept on the next page');
+          await page.reload();
+          ok(await theme() === 'light', 'theme is kept after refresh');
+          ok(await page.getAttribute('#themeToggle', 'aria-label') === 'Switch to dark mode', 'theme button says what it does');
+          await page.goBack(); ok(new URL(page.url()).pathname === '/', 'back works');
+          await page.goForward(); ok(new URL(page.url()).pathname === '/research/', 'forward works');
+          await done(page);
+        })(),
+        (async () => { /* keyboard: skip link, menu */
+          const page = await open('/investigations/');
+          await page.keyboard.press('Tab');
+          ok(await page.evaluate(() => document.activeElement.className) === 'skip', 'skip link comes first');
+          await page.keyboard.press('Enter');
+          await page.keyboard.press('Tab');
+          ok(await page.evaluate(() => !!document.activeElement.closest('main')), 'skip link moves into the page');
+          const outline = await page.evaluate(() => { const c = getComputedStyle(document.activeElement); return c.outlineStyle + c.outlineWidth; });
+          ok(!/^none|0px$/.test(outline), 'focus is visible', outline);
+          await done(page);
+          const phone = await open('/', { viewport: { width: 390, height: 800 } });
+          await phone.focus('#navToggle');
+          await phone.keyboard.press('Enter');
+          ok(await phone.locator('#nav a').first().isVisible() && await phone.getAttribute('#navToggle', 'aria-expanded') === 'true', 'menu opens by keyboard');
+          await phone.keyboard.press('Escape');
+          ok(!(await phone.locator('#nav a').first().isVisible()) && await phone.evaluate(() => document.activeElement.id) === 'navToggle', 'Escape closes the menu and returns focus');
+          await phone.click('#navToggle');
+          await phone.click('#nav a[href="/about/"]');
+          await phone.waitForURL('**/about/');
+          ok(!(await phone.locator('#nav a').first().isVisible()), 'menu is closed on the next page');
+          await done(phone);
+        })(),
+        (async () => { /* homepage network */
+          const page = await open('/');
+          await page.waitForTimeout(3200);
+          const ink = () => page.evaluate(() => { const c = document.getElementById('net'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 40) if (d[i]) n++; return n; });
+          ok(await ink() > 1000, 'network is drawn', await ink());
+          await page.click('[data-show="research"]');
+          await page.waitForTimeout(900);
+          ok(await page.locator('.field .nd.in').count() > 3 && await page.getAttribute('[data-show="research"]', 'aria-pressed') === 'true', 'category shows its relationships');
+          await page.focus('.field .nd.in');
+          ok((await page.innerText('.hero-c .ev')).includes('“'), 'a relationship shows its source sentence');
+          await page.keyboard.press('Escape');
+          ok(await page.getAttribute('[data-show="research"]', 'aria-pressed') === 'false', 'Escape returns to the network');
+          await page.waitForTimeout(700);
+          await page.click('#themeToggle');
+          await page.waitForTimeout(700);
+          ok(await ink() > 1000, 'network is redrawn after a theme change');
+          ok(!page.problems.length, 'homepage interaction has no errors', page.problems);
+          await done(page);
+          const calm = await open('/', { reducedMotion: 'reduce' });
+          await calm.waitForTimeout(500);
+          const shot = () => calm.evaluate(() => [...document.querySelectorAll('.net-still')].map(c => c.toDataURL().length + ':' + c.width).join());
+          const first = await shot();
+          await calm.mouse.move(900, 300); await calm.mouse.wheel(0, 500); await calm.waitForTimeout(400);
+          ok(first.split(',').length === 3 && first === await shot(), 'reduced motion gives still drawings', first);
+          await done(calm);
+        })(),
+        (async () => { /* explorers and cases */
+          for (const url of ['/research/', '/publications/']) {
+            const page = await open(url);
+            await page.waitForTimeout(300);
+            const before = await page.innerText('.xp-s');
+            await page.focus('.xp .nd[data-id="s1"]');
+            await page.keyboard.press('Enter');
+            await page.waitForTimeout(900);
+            const after = await page.innerText('.xp-s');
+            ok(after !== before && /Crawler coverage/.test(after), url + ' explorer opens a topic by keyboard');
+            ok(await page.locator('.xp-s li a').count() > 0, url + ' explorer cites pages');
+            await page.keyboard.press('Escape');
+            ok(await page.getAttribute('.xp .nd[data-id="s1"]', 'aria-pressed') === 'false', url + ' explorer closes with Escape');
+            ok(!page.problems.length, url + ' explorer has no errors', page.problems);
+            await done(page);
+          }
+          const page = await open('/investigations/');
+          await page.locator('.pk').nth(1).click();
+          ok(await page.locator('.pane').nth(1).isVisible() && !(await page.locator('.pane').nth(0).isVisible()), 'case selector switches');
+          await page.keyboard.press('ArrowDown');
+          ok(await page.locator('.pane').nth(2).isVisible(), 'arrow keys move between cases');
+          const groups = await page.locator('[data-filter-group] button').count();
+          for (let i = 0; i < groups; i++) {
+            const button = page.locator('[data-filter-group] button').nth(i);
+            await button.click();
+            await page.waitForTimeout(450);
+            const said = Number((await button.innerText()).match(/\d+$/)[0]);
+            ok(await page.locator('#investigation-list article:visible').count() === said, 'filter ' + await button.innerText());
+          }
+          await done(page);
+        })(),
+        ...['solvi-systems', 'inside-encryptodera', 'valdoria-votes'].map(async slug => { /* reports */
+          const url = '/investigations/' + slug + '/', page = await open(url);
+          await page.click('[data-step="1"]');
+          ok(await page.getAttribute('[data-step="1"]', 'aria-pressed') === 'true' && (await page.innerText('.evq')).length > 10, slug + ' timeline step');
+          await page.locator('.tq button').first().click();
+          ok(await page.locator('.tq p').first().isVisible(), slug + ' technique opens');
+          const total = await page.locator('.io>li>button').count();
+          for (let i = 0; i < total; i++) {
+            const b = page.locator('.io>li>button').nth(i);
+            await b.click();
+            ok(await page.locator('.io .hits:visible ol li').count() > 0, `${slug} indicator ${i + 1} is found in the text`);
+          }
+          await page.locator('.io .hits:visible ol button').first().click();
+          await page.waitForTimeout(600);
+          ok(await page.locator('.prose .flash').count() === 1, slug + ' mention jumps to the passage');
+          await page.click('.toc a:last-child');
+          await page.waitForTimeout(900);
+          ok(new URL(page.url()).hash.length > 1 && await page.locator('.toc a.on').count() === 1, slug + ' contents link and highlight');
+          if (slug === 'solvi-systems') { await page.locator('.dg.wide .bn').nth(3).focus(); await page.keyboard.press('Enter'); ok(await page.locator('.dg.wide .bn.on').count() === 1, 'diagram entity by keyboard'); }
+          ok(!page.problems.length, slug + ' has no errors', page.problems);
+          await page.setViewportSize({ width: 390, height: 800 });
+          const term = page.locator('.term').first();
+          await term.click();
+          ok(await page.locator('.pop.on').isVisible(), slug + ' indicator card opens on phones');
+          await page.keyboard.press('Escape');
+          ok(!(await page.locator('.pop').isVisible()) && await term.evaluate(t => t === document.activeElement), slug + ' card closes and returns focus');
+          await done(page);
+        })
+      ]);
+    },
+
+    /* axe-core, WCAG 2.2 A and AA rules, both themes, desktop and phone */
+    async accessibility() {
+      const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+      const jobs = pages.flatMap(url => ['dark', 'light'].flatMap(theme => [1440, 390].map(width => ({ url, theme, width }))));
+      await pool(jobs, 5, async ({ url, theme, width }) => {
+        const page = await open(url, { viewport: { width, height: 900 }, reducedMotion: 'reduce', bypassCSP: true }, theme);
+        await page.evaluate(axe);
+        const found = await page.evaluate(() => axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] }).then(r => ({ bad: r.violations.map(v => v.id + ' x' + v.nodes.length + ' ' + v.nodes[0].html.slice(0, 120) + ' ' + (v.nodes[0].any[0] || {}).message), unsure: r.incomplete.map(v => v.id + ' x' + v.nodes.length) })));
+        ok(!found.bad.length, `axe ${url} ${theme} ${width}`, found.bad);
+        if (process.env.UNSURE && found.unsure.length) console.log('review', url, theme, width, found.unsure.join(', '));
+        await done(page);
+      });
+    },
+
+    /* every quoted sentence behind a drawn relationship must be on the page it cites */
+    async relationships() {
+      const squash = s => s.replace(/<(script|style)[\s\S]*?<\/\1>/g, '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, '').toLowerCase();
+      const only = html => html.replace(/<section class="xp"[\s\S]*?<\/noscript>/, '').replace(/<section class="desk"[\s\S]*?<\/section>/, '').replace(/<div class="field"[\s\S]*?<\/div>/, '');
+      const texts = {};
+      const text = async url => texts[url] || (texts[url] = squash(only(await (await fetch(BASE + url)).text())));
+      const home = await (await fetch(BASE + '/')).text();
+      const data = JSON.parse(home.match(/id="relationship-data">([\s\S]*?)<\/script>/)[1]);
+      for (const [from, to, page, quote] of data.links) ok((await text(page)).includes(squash(quote)), `relationship ${from} - ${to} is quoted from ${page}`, quote);
+      for (const url of pages.filter(p => /^\/investigations\/./.test(p))) {
+        const html = await (await fetch(BASE + url)).text();
+        for (const m of html.matchAll(/<g class="e"[^>]*><title>([\s\S]*?)<\/title>/g)) ok((await text(url)).includes(squash(m[1])), `diagram evidence is in ${url}`, m[1]);
+      }
+    }
+  };
+  for (const name of part === 'all' ? Object.keys(parts) : [part]) await parts[name]();
+  await browser.close();
+  console.log(`${ENGINE} ${part}: ${passed} passed, ${failed.length} failed`);
+  process.exit(failed.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

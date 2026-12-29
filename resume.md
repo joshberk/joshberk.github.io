@@ -32,7 +32,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
   <div class="cvb">
     <section class="sec rs ">
       <div class="sec-h">
-        <h2>Summary</h2>
+        <h2 id="rr-sum">Summary</h2>
       </div>
       <div class="sec-b">
         <p class="rd big">Cybersecurity professional and PhD researcher who measures the I2P anonymous network and publishes scenario-based threat investigations mapped to MITRE ATT&amp;CK. Background in SOC monitoring and incident triage, and in security engineering at Intuit. Two IEEE papers accepted in 2026.</p>
@@ -40,7 +40,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
     </section>
     <section class="sec rs ">
       <div class="sec-h">
-        <h2>Experience</h2>
+        <h2 id="rr-exp">Experience</h2>
       </div>
       <div class="sec-b">
         <div class="job">
@@ -92,7 +92,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
     </section>
     <section class="sec rs ">
       <div class="sec-h">
-        <h2>Publications &amp; Data</h2>
+        <h2 id="rr-pub">Publications &amp; Data</h2>
       </div>
       <div class="sec-b">
         <ol class="cites">
@@ -113,7 +113,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
     </section>
     <section class="sec rs ">
       <div class="sec-h">
-        <h2>Selected Investigations</h2>
+        <h2 id="rr-inv">Selected Investigations</h2>
       </div>
       <div class="sec-b">
         <p>Simulated intrusion scenarios worked end to end on KC7 Cyber and written up as CTI reports. <a href="{{ '/investigations/' | relative_url }}">Full reports →</a></p>
@@ -145,7 +145,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
     </section>
     <section class="sec rs ">
       <div class="sec-h">
-        <h2>Education</h2>
+        <h2 id="rr-edu">Education</h2>
       </div>
       <div class="sec-b">
         <div class="g2">
@@ -164,7 +164,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
     </section>
     <section class="sec rs ">
       <div class="sec-h">
-        <h2>Skills</h2>
+        <h2 id="rr-skl">Skills</h2>
       </div>
       <div class="sec-b">
         <div class="g2">
@@ -193,7 +193,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
     </section>
     <section class="sec rs ">
       <div class="sec-h">
-        <h2>Recognition</h2>
+        <h2 id="rr-rec">Recognition</h2>
       </div>
       <div class="sec-b">
         <ul class="pl">
@@ -205,7 +205,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
     </section>
     <section class="sec rs ">
       <div class="sec-h">
-        <h2>Community</h2>
+        <h2 id="rr-com">Community</h2>
       </div>
       <div class="sec-b">
         <ul class="pl">
@@ -217,7 +217,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
     </section>
     <section class="sec rs ">
       <div class="sec-h">
-        <h2>Currently learning</h2>
+        <h2 id="rr-now">Currently learning</h2>
       </div>
       <div class="sec-b">
         <ul class="pl">

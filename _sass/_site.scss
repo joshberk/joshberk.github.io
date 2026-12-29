@@ -107,7 +107,8 @@ picture {
 // ---------- without JavaScript ----------
 html:not(.js) {
   #net,
-  .nh-n canvas,
+  .nh-n > *,
+  .filters,
   .field .nd,
   .legend,
   .theme-toggle,

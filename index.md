@@ -30,6 +30,7 @@ scripts: [network-data, network, relationships, home]
     <div class="hero-n">
       <div class="field">
         {% include relationship-nodes.html tag="a" %}
+        <noscript><img class="net-fallback" src="{{ '/assets/images/optimized/network-still.webp' | relative_url }}" alt="Illustrative representation of an eepsite relationship graph" width="1000" height="800"></noscript>
       </div>
       <div class="hero-c">
         <p class="cap">Illustrative representation of an eepsite relationship graph, not study data.</p>

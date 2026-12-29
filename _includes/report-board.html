@@ -4,7 +4,7 @@
   Expects report-sections.html to have run. Behaviour: assets/js/report.js.
 {%- endcomment -%}
 {%- assign diagram = site.data.evidence_diagrams[page.slug] -%}
-<section class="desk" aria-label="{{ rs_timeline_title | strip_html }}">
+<section class="desk" aria-label="Report summary">
   {%- if diagram -%}
   <div class="board">
     {%- include evidence-diagram.html diagram=diagram layout="wide" -%}

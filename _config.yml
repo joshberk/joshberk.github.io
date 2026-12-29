@@ -80,3 +80,4 @@ exclude:
   - "*.config.js"
   - _templates/
   - _archive/
+  - docs/
