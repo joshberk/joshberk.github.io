@@ -74,14 +74,20 @@
     --pad-top: 80px;
   }
   .jb {
-    width: 46px;
-    height: 38px;
+    flex: none;
+    width: auto;
+    min-width: 46px;
+    height: auto;
+    min-height: 38px;
     font-size: 20px;
   }
   .brand {
     gap: 12px;
+    min-width: 0;
   }
   .bt {
+    min-width: 0;
+    overflow-wrap: anywhere;
     padding-left: 12px;
   }
   .bt b {
@@ -92,12 +98,15 @@
     font-size: 12px;
     letter-spacing: 0;
     margin-top: 3px;
-    white-space: nowrap;
   }
+  // Grows with enlarged text; main.js passes the height on when it does.
   .bar {
     gap: 8px;
+    height: auto;
+    min-height: var(--hh);
   }
   .nav-toggle {
+    flex: none;
     display: grid;
     place-items: center;
     width: 48px;
@@ -109,6 +118,8 @@
     position: absolute;
     inset: 100% 0 auto;
     background: var(--sf);
+    max-height: calc(100vh - var(--bar, var(--hh)));
+    overflow-y: auto;
     border-bottom: 1px solid var(--rule);
     padding: 10px var(--g) 20px;
     font-size: 21px;
@@ -132,6 +143,13 @@
   #nav .theme-toggle {
     border: 0;
     font-size: 18px;
+  }
+  // A long word breaks only when it would otherwise leave its box.
+  main {
+    overflow-wrap: anywhere;
+  }
+  main table {
+    overflow-wrap: break-word;
   }
   h1 {
     font-size: clamp(33px, 9.2vw, 58px);
@@ -589,16 +607,8 @@
   }
 }
 @media (max-width: 374px) {
-  .bar {
-    height: auto;
-    min-height: var(--hh);
-  }
-  .bt i {
-    white-space: normal;
-    font-size: 12px;
-  }
   .jb {
-    width: 42px;
+    min-width: 42px;
   }
 }
 @media print {

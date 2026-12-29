@@ -2,7 +2,7 @@
 
 .rbar {
   position: sticky !important;
-  top: calc(var(--hh) - 2px);
+  top: calc(var(--bar, var(--hh)) - 2px);
   z-index: 31 !important;
   height: 3px;
   margin-bottom: -3px;
@@ -439,6 +439,8 @@
   color: var(--ac2);
 }
 .term {
+  max-width: 100%;
+  overflow-wrap: anywhere;
   border-bottom: 2px solid var(--p);
   transition: background 0.2s;
   font-family: inherit;

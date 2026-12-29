@@ -59,7 +59,7 @@ user-initiated Graph / Matrix view control.
 npm install                                     # playwright, axe-core
 npx playwright install chromium firefox webkit  # first time only
 bundle exec jekyll serve                        # in another terminal
-npm run check                                   # or check:pages, check:behaviour, ...
+npm run check                                   # or check:pages, check:overlap, ...
 BROWSER=firefox npm run check:behaviour
 node test/compare-content.js <old build url> <new build url>
 node test/performance.js http://localhost:4000
