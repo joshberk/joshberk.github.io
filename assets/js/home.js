@@ -503,7 +503,7 @@
 
   /* ---------- pointer ---------- */
   hero.addEventListener('pointermove', e => {
-    if (state.category || e.pointerType === 'touch') return;
+    if (state.category || e.pointerType === 'touch' || mat.tableOpen || (tableWrap && tableWrap.contains(e.target))) return;
     if (mat.p >= 0.85 && mat.layout && matrix) {
       const targetCv = still ? (drawings[0] && drawings[0].s.canvas) : canvas;
       if (!targetCv) return;

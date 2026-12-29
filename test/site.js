@@ -275,9 +275,30 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           await page.selectOption('#matBinRow', '0');
           await page.selectOption('#matBinCol', '18');
           const probeTxt = await page.innerText('#matProbeOut');
-          ok(/Mint bin 0 \/ Ice-blue bin 18/.test(probeTxt) && /pairs, density/.test(probeTxt), 'accessible 20x20 bin lookup reports pair density', probeTxt);
+          ok(/Mint bin 0 \/ Ice-blue bin 18/.test(probeTxt) && /2 of 4,209 pairs/.test(probeTxt), 'accessible 20x20 bin lookup reports pair density', probeTxt);
+          // Moving mouse across the open Table panel (over cell [12,5] and selectors) must not overwrite [0,18]
+          const openLayout = await page.evaluate(() => window.JB.heroMatrixState().layout);
+          const cell12_5 = { x: openLayout.x0 + 5.5 * openLayout.cell, y: openLayout.y0 + 12.5 * openLayout.cell };
+          const rowBox = await page.locator('#matBinRow').boundingBox();
+          await page.mouse.move(cell12_5.x, cell12_5.y);
+          await page.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2);
+          await page.waitForTimeout(100);
+          const afterMove = await page.evaluate(() => ({
+            row: document.getElementById('matBinRow').value,
+            col: document.getElementById('matBinCol').value,
+            out: document.getElementById('matProbeOut').textContent
+          }));
+          ok(afterMove.row === '0' && afterMove.col === '18' && afterMove.out === probeTxt, 'mouse moves over open Table panel preserve selected [0,18] pair', afterMove);
           await page.keyboard.press('Escape');
           ok(await page.locator('#matrixTableWrap').isHidden(), 'Escape closes density table');
+          // Verify matrix hover resumes cleanly after closing Table
+          await page.mouse.move(openLayout.x0 + 18.5 * openLayout.cell, openLayout.y0 + 18.5 * openLayout.cell);
+          await page.waitForTimeout(120);
+          const resumed = await page.evaluate(() => ({
+            hidden: document.getElementById('netReadout').hidden,
+            text: document.getElementById('netReadout').textContent
+          }));
+          ok(!resumed.hidden && /Ice-blue bin 18/.test(resumed.text) && /8\.14%/.test(resumed.text), 'matrix hover resumes after closing Table', resumed);
 
           // Topic button takes strict precedence and keeps .ev exclusive
           await page.click('[data-show="research"]');
