@@ -1,0 +1,22 @@
+{%- comment -%}
+  ATT&CK tiles and compact timeline for one report, read from the report.
+  Param: url
+{%- endcomment -%}
+{%- assign report = site.investigations | where: "url", include.url | first -%}
+{%- include report-sections.html html=report.content -%}
+{%- if rs_attack.size > 1 -%}
+<ol class="tiles">
+  {%- for row in rs_attack offset: 1 -%}
+    {%- assign cell = row | split: "</td>" -%}
+    <li><span>{{ cell[0] | split: "<td>" | last }}</span><b>{{ cell[1] | split: "<td>" | last }}</b><span>{{ cell[2] | split: "<td>" | last }}</span></li>
+  {%- endfor -%}
+</ol>
+{%- endif -%}
+{%- if rs_timeline.size > 1 -%}
+<div class="mini"><p class="mm">{{ rs_timeline_title }}</p><ol>
+  {%- for item in rs_timeline offset: 1 -%}
+    {%- assign part = item | split: "</strong>" -%}
+    <li><span class="mm">{{ part[0] | remove: "<strong>[" | remove: "]" }}</span><span>{{ part[1] | remove: "</li>" | remove_first: "──" | strip }}</span></li>
+  {%- endfor -%}
+</ol></div>
+{%- endif -%}

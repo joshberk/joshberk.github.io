@@ -1,0 +1,42 @@
+{%- comment -%}
+  Evidence diagram as inline SVG, drawn from _data/evidence_diagrams.yml.
+  Lines are slightly bent curves that stop short of each point and end in an
+  arrowhead; the arithmetic below works that out from the point positions.
+  Params: diagram, layout  "wide" or "tall"
+{%- endcomment -%}
+{%- assign lay = include.layout -%}
+{%- assign size = include.diagram.size[lay] -%}
+<svg class="dg {{ lay }}" viewBox="0 0 {{ size[0] }} {{ size[1] }}" role="group" aria-label="Entities named in the report, joined where the report documents a connection between them">
+{%- for edge in include.diagram.edges -%}
+  {%- assign n1 = include.diagram.nodes | where: "id", edge.from | first -%}
+  {%- assign n2 = include.diagram.nodes | where: "id", edge.to | first -%}
+  {%- assign p1 = n1[lay] -%}{%- assign p2 = n2[lay] -%}
+  {%- assign dx = p2[0] | minus: p1[0] | times: 1.0 -%}
+  {%- assign dy = p2[1] | minus: p1[1] | times: 1.0 -%}
+  {%- comment -%} length by Newton's method: Liquid has no square root {%- endcomment -%}
+  {%- assign dy2 = dy | times: dy -%}{%- assign sq = dx | times: dx | plus: dy2 -%}
+  {%- assign ax = dx | abs -%}{%- assign len = dy | abs | plus: ax -%}
+  {%- for i in (1..7) -%}{%- assign len = sq | divided_by: len | plus: len | divided_by: 2.0 -%}{%- endfor -%}
+  {%- assign ux = dx | divided_by: len -%}{%- assign uy = dy | divided_by: len -%}
+  {%- assign x1 = ux | times: 13 | plus: p1[0] -%}{%- assign y1 = uy | times: 13 | plus: p1[1] -%}
+  {%- assign x2 = ux | times: -16 | plus: p2[0] -%}{%- assign y2 = uy | times: -16 | plus: p2[1] -%}
+  {%- assign bend = edge.bend[lay] | default: 0 | times: 0.1 -%}
+  {%- assign ex = x2 | minus: x1 -%}{%- assign ey = y2 | minus: y1 -%}
+  {%- assign ox = ey | times: bend -%}{%- assign oy = ex | times: bend -%}
+  {%- assign cx = x1 | plus: x2 | divided_by: 2.0 | minus: ox -%}
+  {%- assign cy = y1 | plus: y2 | divided_by: 2.0 | plus: oy -%}
+  {%- assign tx = x2 | minus: cx -%}{%- assign ty = y2 | minus: cy -%}
+  {%- assign ty2 = ty | times: ty -%}{%- assign sq = tx | times: tx | plus: ty2 -%}
+  {%- assign ax = tx | abs -%}{%- assign len = ty | abs | plus: ax -%}
+  {%- for i in (1..7) -%}{%- assign len = sq | divided_by: len | plus: len | divided_by: 2.0 -%}{%- endfor -%}
+  {%- assign tx = tx | divided_by: len -%}{%- assign ty = ty | divided_by: len -%}
+  {%- comment -%} arrowhead: 9 units long, 0.42 rad either side {%- endcomment -%}
+  {%- assign tc = tx | times: 8.218 -%}{%- assign ts = tx | times: 3.670 -%}
+  {%- assign vc = ty | times: 8.218 -%}{%- assign vs = ty | times: 3.670 -%}
+  <g class="e" data-s="{{ edge.step }}"><title>{{ edge.quote | escape }}</title><path d="M{{ x1 | round: 1 }} {{ y1 | round: 1 }}Q{{ cx | round: 1 }} {{ cy | round: 1 }} {{ x2 | round: 1 }} {{ y2 | round: 1 }}M{{ x2 | minus: tc | minus: vs | round: 1 }} {{ y2 | minus: vc | plus: ts | round: 1 }}L{{ x2 | round: 1 }} {{ y2 | round: 1 }}L{{ x2 | minus: tc | plus: vs | round: 1 }} {{ y2 | minus: vc | minus: ts | round: 1 }}"></path></g>
+{%- endfor -%}
+{%- for node in include.diagram.nodes -%}
+  {%- assign p = node[lay] -%}
+  <g class="bn k-{{ node.kind }}" data-s="{{ node.step }}" data-pv="{{ node.label | escape }}" tabindex="0" role="button" aria-label="{{ node.label | escape }}"><circle class="ht" cx="{{ p[0] }}" cy="{{ p[1] | plus: 8 }}" r="26"></circle><circle class="o" cx="{{ p[0] }}" cy="{{ p[1] }}" r="10"></circle><circle class="c" cx="{{ p[0] }}" cy="{{ p[1] }}" r="4.5"></circle><text x="{{ p[0] }}" y="{{ p[1] | plus: 31 }}">{{ node.label | escape }}</text></g>
+{%- endfor -%}
+</svg>

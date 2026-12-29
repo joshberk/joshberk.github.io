@@ -1,0 +1,24 @@
+<footer class="foot">
+  <div>
+    {% include brand.html %}
+    <p>Cyber Threat Intelligence Lab — investigations, research, publications, and detection engineering, built as one evidence-based identity.</p>
+  </div>
+  <div>
+    <p class="fl">Lab</p>
+    <nav aria-label="Footer navigation">
+      <a href="{{ '/investigations/' | relative_url }}">Investigations</a>
+      <a href="{{ '/research/' | relative_url }}">Research</a>
+      <a href="{{ '/publications/' | relative_url }}">Publications</a>
+    </nav>
+  </div>
+  <div>
+    <p class="fl">Connect</p>
+    <nav aria-label="Footer contact links">
+      <a href="https://linkedin.com/in/joshfiifi" rel="me">LinkedIn</a>
+      <a href="https://github.com/joshberk" rel="me">GitHub</a>
+      <a href="{{ '/feed.xml' | relative_url }}" aria-label="RSS Feed">RSS feed</a>
+    </nav>
+  </div>
+  <p class="strip"><span>Cyber Threat Intelligence Lab — Open Source</span><span>OSINT · MITRE ATT&amp;CK · DFIR · Est. 2025</span></p>
+  <p class="legal"><span>&copy; <span id="year">{{ 'now' | date: '%Y' }}</span> {{ site.author.name | default: site.title | escape }}. All rights reserved.</span><span>OSINT · MITRE ATT&amp;CK · DFIR</span></p>
+</footer>

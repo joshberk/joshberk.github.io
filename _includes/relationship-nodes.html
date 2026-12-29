@@ -1,0 +1,16 @@
+{%- comment -%}
+  Labels for the relationship map, from _data/relationships.yml.
+  Params
+    tag   "a" (homepage, each label opens its page) or "button" (explorer)
+    view  "p" keeps only the nodes marked small_map
+{%- endcomment -%}
+<svg class="xw" aria-hidden="true"></svg>
+{%- for node in site.data.relationships.nodes -%}
+  {%- if include.view == "p" and node.small_map != true -%}{%- continue -%}{%- endif -%}
+  {%- if node.category == "me" -%}{%- assign tone = "me" -%}{%- else -%}{%- assign tone = node.category | slice: 0 -%}{%- endif -%}
+  {%- if include.tag == "a" -%}
+    <a href="{{ node.url | relative_url }}" class="nd c-{{ tone }}" data-id="{{ node.id }}"><i></i><span>{{ node.title | escape }}</span></a>
+  {%- else -%}
+    <button type="button" class="nd c-{{ tone }}" data-id="{{ node.id }}" aria-pressed="false"><i></i><span>{{ node.title | escape }}</span></button>
+  {%- endif -%}
+{%- endfor %}

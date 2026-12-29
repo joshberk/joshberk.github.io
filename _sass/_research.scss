@@ -1,0 +1,364 @@
+// Inner page headers, research studies, relationship explorer, publications.
+
+.nh {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  padding: 0 0 0 var(--g);
+  align-items: stretch;
+  border-bottom: 1px solid var(--line);
+}
+.nh-t {
+  display: grid;
+  gap: 22px;
+  align-content: center;
+  justify-items: start;
+  padding: 54px 30px 54px 0;
+  position: relative;
+  z-index: 2;
+}
+.nh-t .rd {
+  max-width: 33em;
+}
+.nh-n {
+  position: relative;
+  min-height: 430px;
+}
+.nh-n canvas {
+  position: absolute;
+  inset: 0 0 0 -16%;
+  width: 116%;
+  height: 100%;
+  max-width: none;
+}
+.nh-n .cap {
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  padding: 2px 0 2px 8px;
+  position: absolute;
+  right: var(--g);
+  bottom: 14px;
+  width: 27em;
+  text-align: right;
+  font-size: 13.5px;
+}
+.by,
+.contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  color: var(--mute);
+  font-size: 16px;
+}
+.contacts a {
+  color: var(--ink);
+}
+.blk {
+  padding: 52px var(--g);
+  display: grid;
+  gap: 30px;
+}
+.blk + .blk {
+  border-top: 1px solid var(--line);
+}
+.prog3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.prog3 > li {
+  display: grid;
+  gap: 13px;
+  align-content: start;
+  padding-right: 40px;
+  position: relative;
+}
+.stn {
+  height: 26px;
+  position: relative;
+  margin-right: -40px;
+}
+.stn::before {
+  content: "";
+  position: absolute;
+  inset: 12px 0 auto;
+  height: 2px;
+  background: var(--line);
+}
+.stn i {
+  position: absolute;
+  left: 0;
+  top: 12px;
+  height: 2px;
+  width: calc(var(--p) * 1%);
+  background: var(--ac);
+}
+.stn::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ac);
+  background: var(--ac);
+  box-shadow: 0 0 0 5px var(--bg);
+}
+.s1 .stn i {
+  background: var(--ac2);
+}
+.s1 .stn::after {
+  border-color: var(--ac2);
+  background: linear-gradient(90deg, var(--ac2) 50%, var(--bg) 50%);
+}
+.s2 .stn {
+  margin-right: 0;
+}
+.s2 .stn::before {
+  background: none;
+  border-top: 2px dashed var(--line);
+}
+.s2 .stn::after {
+  border-color: var(--mute);
+  background: var(--bg);
+}
+.sn {
+  display: flex;
+  gap: 16px;
+  align-items: baseline;
+}
+.sn b {
+  font: 500 16px var(--mono);
+}
+.prog3 h3 {
+  font-size: 26px;
+  letter-spacing: -0.028em;
+  line-height: 1.15;
+}
+.q {
+  font-style: italic;
+}
+.prog3 dl {
+  margin-top: 4px;
+}
+.prog3 dl > div {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  padding: 9px 0;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+.prog3 dt {
+  color: var(--mute);
+}
+.ex {
+  padding-block: 0 60px;
+  border-top: 0 !important;
+}
+.xp {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  border: 1px solid var(--line);
+  background: var(--sf);
+  --bg: var(--sfx);
+}
+[data-theme="dark"] .xp {
+  --bg: #0a1220;
+}
+[data-theme="light"] .xp {
+  --bg: #ffffff;
+}
+.xp-p {
+  position: relative;
+}
+.xp-g {
+  position: relative;
+  height: 700px;
+}
+[data-x="p"] .xp-g {
+  height: 440px;
+}
+.xp-s {
+  border-left: 1px solid var(--line);
+  padding: 28px 26px;
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  max-height: 700px;
+  overflow: auto;
+  background: var(--bg);
+}
+[data-x="p"] .xp-s {
+  max-height: 440px;
+}
+.xp-s .kick {
+  color: var(--c);
+}
+.xp-s h3 {
+  font-size: 25px;
+  letter-spacing: -0.03em;
+  line-height: 1.12;
+}
+.xp-s li {
+  border-top: 1px solid var(--line);
+  padding: 14px 0;
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+}
+.xp-s li button {
+  font-weight: 600;
+  font-size: 16.5px;
+  line-height: 1.3;
+  color: var(--c);
+  min-height: 26px;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+.xp-s q {
+  font: italic 400 17px/1.45 var(--serif);
+  overflow-wrap: anywhere;
+}
+.xp-s .m {
+  font-size: 13.5px;
+}
+.plate {
+  padding: 0 var(--g) 60px;
+}
+.plate div {
+  background: #fffdf6;
+  border: 1px solid var(--line);
+  padding: 14px;
+}
+.plate img {
+  width: 100%;
+}
+.plate figcaption {
+  margin-top: 14px;
+  font: 400 17px/1.5 var(--serif);
+  color: var(--mute);
+  max-width: 48em;
+}
+.how {
+  border-top: 1px solid var(--line);
+}
+.how-g {
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: 56px;
+}
+.how-l {
+  display: grid;
+  gap: 0;
+}
+.how-l > div {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 7fr);
+  gap: 24px;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.mnote {
+  border-top: 3px solid var(--ac);
+  padding-top: 16px;
+  font-size: 16px;
+  line-height: 1.6;
+  align-self: start;
+}
+.cites {
+  display: grid;
+}
+.cite {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) auto;
+  gap: 6px 28px;
+  padding: 26px 0;
+  border-top: 1px solid var(--line);
+  align-items: baseline;
+}
+.cites > .cite:last-child {
+  border-bottom: 1px solid var(--line);
+}
+.cite h3 {
+  font: 560 clamp(21px, 1.75vw, 26px)/1.25 var(--serif);
+  letter-spacing: -0.012em;
+  max-width: 36em;
+  text-wrap: pretty;
+}
+.cite div p {
+  color: var(--mute);
+  margin-top: 7px;
+}
+.cs:empty {
+  display: none;
+}
+.cs:empty + div {
+  grid-column: 1/3;
+}
+.lab {
+  grid-template-columns: 1fr auto;
+  align-items: end;
+}
+.lab > div {
+  display: grid;
+  gap: 14px;
+}
+.sec {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+  gap: 20px 40px;
+  border-top: 1px solid var(--rule);
+  padding: 26px 0 52px;
+}
+.sec h2 {
+  font-size: clamp(23px, 1.9vw, 29px);
+}
+.yy {
+  font: 400 15px var(--mono);
+  color: var(--mute);
+  margin-top: 8px;
+}
+.sec .cite:first-child {
+  border-top: 0;
+  padding-top: 4px;
+}
+.sec-b {
+  display: grid;
+  gap: 24px;
+  align-content: start;
+}
+.cat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 250px;
+  gap: 52px;
+  padding: 44px var(--g) 10px;
+}
+.cat .cite {
+  grid-template-columns: 104px minmax(0, 1fr);
+}
+.cat .ca {
+  grid-column: 2;
+  margin-top: 4px;
+}
+.cat .cs:empty ~ .ca {
+  grid-column: 1/3;
+}
+.cat aside {
+  border-top: 1px solid var(--rule);
+  padding-top: 26px;
+  display: grid;
+  gap: 28px;
+  align-content: start;
+}
+.sr {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+}
+.sr strong {
+  font-size: 32px;
+  font-weight: 640;
+  letter-spacing: -0.04em;
+}

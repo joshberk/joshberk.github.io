@@ -1,0 +1,254 @@
+# Documented relationships between the work described on this site.
+# ---------------------------------------------------------------------------
+# Drives the relationship explorer on Research and Publications and the topic
+# buttons under the homepage network.
+#
+# Rule: a link may only be added when a sentence that is already on the site
+# documents it. `quote` must be that sentence, copied exactly, and `page` the
+# URL it appears on. "npm run check:relationships" in test/ fails if a quote is
+# no longer on its page.
+#
+# nodes
+#   id        short unique key, used by `links`
+#   title     label shown on the map, as written on the site
+#   category  me, research, investigations, publications or about
+#   url       page the label opens
+#   x, y      position on the Research map, 0 to 1 from the top left
+#   small_map true also shows the node on the Publications map
+#
+# Positions and distances have no meaning. Point size only reflects how many
+# documented links a node has.
+
+nodes:
+  - id: jb
+    title: "Joshua Berkoh"
+    category: me
+    url: /about/
+    x: 0.4
+    y: 0.6
+  - id: prog
+    title: "Measuring the I2P hidden-service ecosystem"
+    category: research
+    url: /research/
+    x: 0.4
+    y: 0.13
+    small_map: true
+  - id: s1
+    title: "Crawler coverage and resilience"
+    category: research
+    url: /research/
+    x: 0.62
+    y: 0.06
+    small_map: true
+  - id: s2
+    title: "Eepsite churn and link-graph change"
+    category: research
+    url: /research/
+    x: 0.62
+    y: 0.22
+    small_map: true
+  - id: s3
+    title: "Generalizing to Tor and Freenet"
+    category: research
+    url: /research/
+    x: 0.62
+    y: 0.38
+    small_map: true
+  - id: bot
+    title: "A Behavioral Temporal Graph Neural Network Framework for Detecting Botnets"
+    category: publications
+    url: /publications/
+    x: 0.13
+    y: 0.24
+    small_map: true
+  - id: gine
+    title: "Chrono-GINE"
+    category: publications
+    url: /publications/
+    x: 0.13
+    y: 0.06
+    small_map: true
+  - id: data
+    title: "I2P crawler validation dataset"
+    category: publications
+    url: /publications/
+    x: 0.87
+    y: 0.06
+    small_map: true
+  - id: code
+    title: "I2P crawler and analysis code"
+    category: publications
+    url: /publications/
+    x: 0.87
+    y: 0.22
+    small_map: true
+  - id: lab
+    title: "Building a malware reversing lab on Proxmox"
+    category: publications
+    url: /research/malware-reversing-lab/
+    x: 0.87
+    y: 0.46
+  - id: flare
+    title: "Inside Flare Darkroom"
+    category: investigations
+    url: /investigations/flare-darkroom/initial-access-credential-exposure/
+    x: 0.4
+    y: 0.86
+  - id: vald
+    title: "Valdoria Votes"
+    category: investigations
+    url: /investigations/valdoria-votes/
+    x: 0.64
+    y: 0.93
+  - id: solvi
+    title: "Solvi Systems"
+    category: investigations
+    url: /investigations/solvi-systems/
+    x: 0.64
+    y: 0.62
+  - id: enc
+    title: "Inside Encryptodera"
+    category: investigations
+    url: /investigations/inside-encryptodera/
+    x: 0.64
+    y: 0.78
+  - id: t1566
+    title: "T1566.002"
+    category: investigations
+    url: /investigations/solvi-systems/
+    x: 0.87
+    y: 0.86
+  - id: phd
+    title: "PhD researcher"
+    category: about
+    url: /about/
+    x: 0.4
+    y: 0.36
+  - id: eng
+    title: "Security Engineer Intern"
+    category: about
+    url: /about/
+    x: 0.13
+    y: 0.46
+  - id: soc
+    title: "SOC Analyst"
+    category: about
+    url: /about/
+    x: 0.13
+    y: 0.73
+  - id: adj
+    title: "Adjunct Instructor"
+    category: about
+    url: /about/
+    x: 0.13
+    y: 0.6
+  - id: com
+    title: "Community"
+    category: about
+    url: /about/
+    x: 0.13
+    y: 0.86
+  - id: de
+    title: "Practical Detection Engineering study"
+    category: about
+    url: /
+    x: 0.87
+    y: 0.66
+
+links:
+  - from: jb
+    to: phd
+    page: /about/
+    quote: "PhD researcher · I2P hidden-service measurement, University of Cincinnati"
+  - from: jb
+    to: eng
+    page: /about/
+    quote: "Security Engineer Intern · San Diego"
+  - from: jb
+    to: soc
+    page: /about/
+    quote: "SOC Analyst · Virtual Infosec Africa, Accra"
+  - from: jb
+    to: adj
+    page: /about/
+    quote: "Adjunct Instructor · University of Cincinnati"
+  - from: jb
+    to: com
+    page: /about/
+    quote: "AWS Community Builder"
+  - from: phd
+    to: prog
+    page: /research/
+    quote: "PhD Research · University of Cincinnati"
+  - from: prog
+    to: s1
+    page: /
+    quote: "A three-study, cross-layer measurement program using a directed multiplex graph framework."
+  - from: prog
+    to: s2
+    page: /
+    quote: "Study 1 is complete; Study 2 is underway."
+  - from: prog
+    to: s3
+    page: /research/
+    quote: "Do the same collection methods and graph findings carry over to other anonymity networks?"
+  - from: s1
+    to: data
+    page: /publications/
+    quote: "IEEE DataPort · Study 1 · 1,400 eepsites, 366,304 hyperlinks"
+  - from: s2
+    to: code
+    page: /publications/
+    quote: "GitHub · Study 2"
+  - from: prog
+    to: gine
+    page: /research/
+    quote: "Papers from this work"
+  - from: prog
+    to: bot
+    page: /research/
+    quote: "Papers from this work"
+  - from: lab
+    to: solvi
+    page: /research/
+    quote: "The isolated analysis environment behind the investigations, written up so others can build it."
+  - from: lab
+    to: enc
+    page: /research/
+    quote: "The isolated analysis environment behind the investigations, written up so others can build it."
+  - from: solvi
+    to: t1566
+    page: /investigations/solvi-systems/
+    quote: "T1566.002 Spearphishing Link"
+  - from: vald
+    to: t1566
+    page: /investigations/valdoria-votes/
+    quote: "T1566.002 Spearphishing Link"
+  - from: solvi
+    to: jb
+    page: /investigations/solvi-systems/
+    quote: "The investigation and write-up are my own."
+  - from: enc
+    to: jb
+    page: /investigations/inside-encryptodera/
+    quote: "The investigation and write-up are my own."
+  - from: vald
+    to: jb
+    page: /investigations/valdoria-votes/
+    quote: "The investigation and write-up are my own."
+  - from: flare
+    to: jb
+    page: /investigations/flare-darkroom/initial-access-credential-exposure/
+    quote: "The investigation and write-up are my own."
+  - from: de
+    to: enc
+    page: /
+    quote: "a detection-engineering study turning investigation findings into tested rules"
+  - from: de
+    to: solvi
+    page: /
+    quote: "a detection-engineering study turning investigation findings into tested rules"
+  - from: de
+    to: jb
+    page: /
+    quote: "Practical Detection Engineering study"

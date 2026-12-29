@@ -1,4 +1,10 @@
+{%- comment -%}
+  Evidence figure. Width and height come from _data/image_dimensions.yml
+  (refresh with scripts/image-dimensions.rb) so the page does not jump while
+  screenshots load. A missing entry only leaves the attributes out.
+{%- endcomment -%}
+{%- assign dim = site.data.image_dimensions[include.src] -%}
 <figure class="post-figure">
-  <img src="{{ include.src | relative_url }}" alt="{{ include.alt | escape }}" loading="lazy" />
+  <img src="{{ include.src | relative_url }}" alt="{{ include.alt | escape }}"{% if dim %} width="{{ dim[0] }}" height="{{ dim[1] }}"{% endif %} loading="lazy" decoding="async" />
   {% if include.caption %}<figcaption>{{ include.caption | escape }}</figcaption>{% endif %}
 </figure>

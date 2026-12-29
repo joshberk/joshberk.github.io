@@ -8,7 +8,7 @@ This is the source code for my personal website and blog, built with Jekyll and 
 *   **GitHub Pages:** A free and reliable hosting service for static websites.
 *   **Custom Theme:** A fully custom professional design built with SCSS — no external Jekyll theme.
 *   **SCSS:** CSS variables, light/dark mode theming, and responsive layouts.
-*   **JavaScript:** Used to add interactive features like a theme toggle, terminal effects, and smooth scrolling.
+*   **JavaScript:** Used to add interactive features like a theme toggle, an illustrative network, a relationship explorer, and interactive reports.
 
 ## Getting Started
 
@@ -35,6 +35,9 @@ To get a local copy up and running, follow these simple steps.
     ```sh
     bundle exec jekyll serve
     ```
+
+See [docs/MAINTENANCE.md](docs/MAINTENANCE.md) for adding content, updating the research
+figures and running the checks.
 
 ## Security Headers
 

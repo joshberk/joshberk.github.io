@@ -1,0 +1,13 @@
+{%- comment -%}
+  Report or article text, unchanged except that wide tables and code blocks
+  become keyboard-scrollable regions, tables are numbered for screen readers,
+  and an empty corner cell is not announced as a heading.
+  Param: html
+{%- endcomment -%}
+<div class="prose">
+{% assign rb_chunks = include.html | replace: "</table>", "</table></div>" | replace: "<th>&nbsp;</th>", "<td>&nbsp;</td>" | replace: "<th> </th>", "<td>&nbsp;</td>" | replace: "<th>", '<th scope="col">' | replace: '<pre class="highlight">', '<pre class="highlight" tabindex="0">' | replace: "<pre>", '<pre tabindex="0">' | replace: "<pre data-lang", '<pre tabindex="0" data-lang' | split: "<table>" -%}
+{%- for chunk in rb_chunks -%}
+{%- unless forloop.first -%}<div class="tw" tabindex="0" role="region" aria-label="Table {{ forloop.index0 }}"><table>{%- endunless -%}
+{{ chunk }}
+{%- endfor %}
+</div>

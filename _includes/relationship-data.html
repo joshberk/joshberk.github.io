@@ -1,0 +1,15 @@
+{%- comment -%}
+  Relationship data for the scripts, as an inert JSON block (never executed,
+  so the Content Security Policy is unchanged). Page names are looked up from
+  the pages themselves.
+{%- endcomment -%}
+{%- assign rel = site.data.relationships -%}
+{%- assign cited = rel.links | map: "page" | uniq -%}
+<script type="application/json" id="relationship-data">
+{"nodes":{ {%- for n in rel.nodes -%}{{ n.id | jsonify }}:{"title":{{ n.title | jsonify }},"category":{{ n.category | jsonify }},"url":{{ n.url | relative_url | jsonify }},"at":[{{ n.x }},{{ n.y }}]}{% unless forloop.last %},{% endunless %}{%- endfor -%} },
+"links":[ {%- for l in rel.links -%}[{{ l.from | jsonify }},{{ l.to | jsonify }},{{ l.page | relative_url | jsonify }},{{ l.quote | jsonify }}]{% unless forloop.last %},{% endunless %}{%- endfor -%} ],
+"pages":{ {%- for url in cited -%}
+{%- assign doc = site.pages | where: "url", url | first -%}
+{%- unless doc -%}{%- assign doc = site.investigations | where: "url", url | first -%}{%- endunless -%}
+{{ url | relative_url | jsonify }}:{{ doc.title | default: site.title | jsonify }}{% unless forloop.last %},{% endunless %}{%- endfor -%} }}
+</script>

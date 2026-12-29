@@ -1,0 +1,22 @@
+{%- comment -%}
+  Relationship explorer: a map of documented links, each with its source
+  sentence. Behaviour is in assets/js/explorer.js. Without JavaScript the same
+  links are listed as plain text.
+  Param: view  "r" full map (Research), "p" research and publications only
+{%- endcomment -%}
+{%- assign rel = site.data.relationships -%}
+{% include relationship-data.html %}
+<section class="xp" data-x="{{ include.view }}" aria-label="Documented relationships">
+  <div class="xp-p"><div class="xp-g"><canvas class="ct" aria-hidden="true"></canvas>{% include relationship-nodes.html tag="button" view=include.view %}</div></div>
+  <div class="xp-s" aria-live="polite"></div>
+</section>
+<noscript>
+  <ul class="xp-list">
+    {%- for l in rel.links -%}
+      {%- assign a = rel.nodes | where: "id", l.from | first -%}
+      {%- assign b = rel.nodes | where: "id", l.to | first -%}
+      {%- if include.view == "p" -%}{%- unless a.small_map and b.small_map -%}{%- continue -%}{%- endunless -%}{%- endif -%}
+      <li><strong>{{ a.title | escape }}</strong> · <strong>{{ b.title | escape }}</strong><br><a href="{{ l.page | relative_url }}">“{{ l.quote | escape }}”</a></li>
+    {%- endfor -%}
+  </ul>
+</noscript>

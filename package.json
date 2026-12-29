@@ -1,0 +1,17 @@
+{
+  "name": "joshuaberkoh.engineer-checks",
+  "private": true,
+  "description": "Checks for the site. The site itself needs only Ruby and Jekyll.",
+  "scripts": {
+    "check": "node test/site.js all",
+    "check:pages": "node test/site.js pages",
+    "check:behaviour": "node test/site.js behaviour",
+    "check:accessibility": "node test/site.js accessibility",
+    "check:relationships": "node test/site.js relationships",
+    "check:content": "node test/compare-content.js"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.63.0"
+  }
+}

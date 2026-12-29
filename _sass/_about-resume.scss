@@ -1,0 +1,134 @@
+// About, contact and resume.
+
+.abt {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
+  padding: 48px var(--g) 60px;
+  align-items: center;
+}
+.abt .photo {
+  aspect-ratio: 5/6;
+}
+.abt-t {
+  display: grid;
+  gap: 24px;
+}
+.cv2 {
+  margin: 0 var(--g);
+  border-top: 1px solid var(--rule);
+  display: grid;
+  grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  gap: 56px;
+  padding: 40px 0 72px;
+}
+.cv2 > section {
+  display: grid;
+  gap: 26px;
+  align-content: start;
+}
+.chron li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 20px;
+  padding: 13px 0 13px 28px;
+  border-left: 1px solid var(--rule);
+  font: 400 19px/1.5 var(--serif);
+}
+.chron li::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  top: 21px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 2.5px solid var(--ac);
+}
+.chron .mm {
+  font-size: 15px;
+  line-height: 1.9;
+}
+.com > div {
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.com p {
+  color: var(--mute);
+}
+.contact {
+  background: var(--sf);
+  border-top: 3px solid var(--ac);
+  padding: clamp(48px, 8vh, 80px) var(--g);
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 44px 72px;
+}
+.contact > div {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+.contact h2 {
+  font-size: clamp(30px, 3.2vw, 48px);
+}
+.start li {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.start span {
+  color: var(--mute);
+}
+.cvh {
+  padding: 52px var(--g) 36px;
+  display: grid;
+  gap: 16px;
+}
+.cvb {
+  padding: 0 var(--g) 60px;
+}
+.rs {
+  padding: 28px 0 40px;
+}
+.rs .sec-b {
+  max-width: 940px;
+}
+.job {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px 24px;
+  align-items: baseline;
+}
+.job + .job {
+  border-top: 1px solid var(--line);
+  padding-top: 22px;
+}
+.job h3 span {
+  color: var(--mute);
+  font-weight: 500;
+}
+.job ul,
+.pl {
+  list-style: disc;
+  padding-left: 1.15em;
+}
+.job ul {
+  grid-column: 1/-1;
+}
+.job li + li,
+.pl li + li {
+  margin-top: 6px;
+}
+.g2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(#{"min(100%, 270px)"}, 1fr));
+  gap: 24px 36px;
+}
+.rs .cite {
+  grid-template-columns: 110px minmax(0, 1fr);
+}

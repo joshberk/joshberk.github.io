@@ -1,0 +1,102 @@
+// Site header, monogram lockup, navigation and theme switch.
+
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  height: var(--hh);
+  padding: 0 var(--g);
+  background: var(--bg);
+}
+.bar::after {
+  content: "";
+  position: absolute;
+  inset: auto var(--g) 0;
+  height: 1px;
+  background: var(--rule);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+  margin-right: auto;
+}
+.jb {
+  width: 62px;
+  height: 50px;
+  border: 2.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+  font-weight: 720;
+  font-size: 28px;
+  letter-spacing: -0.06em;
+}
+.bt {
+  border-left: 1px solid var(--rule);
+  padding-left: 16px;
+}
+.bt b {
+  display: block;
+  font-size: 28px;
+  line-height: 1.1;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.bt i {
+  display: block;
+  margin-top: 5px;
+  font: 500 12.5px/1.2 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+#nav {
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  font-size: 16px;
+  font-weight: 500;
+}
+#nav a {
+  text-decoration: none;
+  padding: 11px 0;
+  border-bottom: 2px solid transparent;
+}
+#nav a:hover {
+  color: var(--ac);
+}
+#nav a[aria-current] {
+  border-color: var(--ac);
+}
+#nav a:nth-of-type(5) {
+  border: 1px solid var(--rule);
+  padding: 8px 14px;
+}
+#nav a:nth-of-type(5):hover,
+#nav a:nth-of-type(5)[aria-current] {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.nav-toggle {
+  display: none;
+}
+main {
+  position: relative;
+}
+main > article {
+  position: relative;
+}
+main > article > * {
+  position: relative;
+  z-index: 1;
+}
