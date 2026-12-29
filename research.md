@@ -89,12 +89,6 @@ scripts: [network-data, network, relationships, explorer]
     <h2 class="vh">Documented relationships</h2>
     {% include relationship-explorer.html view="r" %}
   </section>
-  <figure class="plate">
-    <div>
-      {% include picture.html src="/assets/images/eepsite-graph-light.png" webp="/assets/images/optimized/eepsite-graph-light.webp" alt="Illustrative representation of an eepsite relationship graph, showing clusters, hubs, and isolated sites" width="1672" height="941" %}
-    </div>
-    <figcaption><strong>Fig. 01.</strong> This is an illustrative eepsite relationship graph, not Study 1 data. It shows clusters, hubs, and isolated sites in a hidden-service ecosystem.</figcaption>
-  </figure>
   <section class="blk how">
     <h2>How the work is done</h2>
     <div class="how-g">
