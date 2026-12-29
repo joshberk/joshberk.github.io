@@ -6,8 +6,7 @@ scripts: [network-data, network, relationships, home]
 {% comment %}
   Home. Styles are in _sass/_home.scss; the network is drawn by
   assets/js/network.js and home.js.
-  Email joshuaberkoh19@gmail.com is on the About contact panel; the Home Email
-  button links there.
+  Contact is through LinkedIn; no email address is published (removed 2026-12-29).
   XL-I2P CSET entry removed from the Now list 2026-10-26 after the
   CSET rejection (see Publications, Research, Resume).
   Now section Study 2 figures added 2026-12-16 (totals so far, in
@@ -145,7 +144,7 @@ scripts: [network-data, network, relationships, home]
   <section class="hire">
     <p class="kick">Hiring</p>
     <h2>Hiring for detection engineering, CTI, threat hunting or security research?</h2>
-    <p class="rd big">I’m open to internships and full-time roles. Email is the fastest way to reach me.</p>
-    <p class="acts"><a href="{{ '/about/#contact' | relative_url }}" class="btn btn-p">Email</a><a href="https://linkedin.com/in/joshfiifi" rel="me" class="btn">LinkedIn</a></p>
+    <p class="rd big">I’m open to internships and full-time roles.</p>
+    <p class="acts"><a href="https://linkedin.com/in/joshfiifi" rel="me" class="btn btn-p">LinkedIn</a></p>
   </section>
 </article>

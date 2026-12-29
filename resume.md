@@ -15,7 +15,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
   duplicated here.
   Content follows the new design only (2026-10-26 clarification: if
   the new design does not include it, it is not included here):
-  Email joshuaberkoh19@gmail.com added 2026-10-26 from the INL resume PDF; no
+  Email address removed 2026-12-29; no
   [co-authors] / [exact title] placeholders, no
   extra Study 2 bullet, and no Valdoria note beyond the design's two
   selected investigations. XL-I2P CSET entry removed 2026-10-26
@@ -27,7 +27,7 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
     <p class="kick">Resume · Updated Oct 2026</p>
     <h1>Joshua Offe Berkoh</h1>
     <p class="rd xl">Cyber Threat Intelligence &amp; Threat Hunting · PhD Researcher, I2P Network Measurement</p>
-    <p class="contacts"><span>Cincinnati, OH</span><a href="mailto:joshuaberkoh19@gmail.com">joshuaberkoh19@gmail.com</a><a href="https://linkedin.com/in/joshfiifi" rel="me">linkedin.com/in/joshfiifi</a><a href="https://github.com/joshberk" rel="me">github.com/joshberk</a><a href="{{ '/' | relative_url }}">joshuaberkoh.engineer</a></p>
+    <p class="contacts"><span>Cincinnati, OH</span><a href="https://linkedin.com/in/joshfiifi" rel="me">linkedin.com/in/joshfiifi</a><a href="https://github.com/joshberk" rel="me">github.com/joshberk</a><a href="{{ '/' | relative_url }}">joshuaberkoh.engineer</a></p>
   </header>
   <div class="cvb">
     <section class="sec rs ">
