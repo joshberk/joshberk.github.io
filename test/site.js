@@ -6,7 +6,7 @@ const fs = require('fs'), path = require('path');
 const BASE = process.env.BASE || 'http://localhost:4000';
 const ENGINE = process.env.BROWSER || 'chromium';
 const part = process.argv[2] || 'all';
-const WIDTHS = [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560];
+const WIDTHS = [320, 360, 390, 430, 768, 980, 981, 1024, 1280, 1440, 1920, 2560];
 const OUTSIDE = /googletagmanager|google-analytics|jsdelivr/;
 
 let passed = 0; const failed = [];
@@ -156,7 +156,127 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           const first = await shot();
           await calm.mouse.move(900, 300); await calm.mouse.wheel(0, 500); await calm.waitForTimeout(400);
           ok(first.split(',').length === 3 && first === await shot(), 'reduced motion gives still drawings', first);
+          // Reduced motion still allows instant Matrix snap without animation loop
+          await calm.click('[data-net-view="matrix"]');
+          await calm.waitForTimeout(120);
+          const rmState = await calm.evaluate(() => window.JB.heroMatrixState());
+          ok(rmState.p === 1 && !rmState.running, 'reduced motion snaps Matrix instantly without running loop', rmState);
+          await calm.click('[data-net-view="graph"]');
+          await calm.waitForTimeout(120);
+          ok((await calm.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'reduced motion snaps back to Graph');
           await done(calm);
+        })(),
+        (async () => { /* M7 Arc-to-Matrix invariants, lifecycle, controls & fallback */
+          const page = await open('/');
+          await page.waitForTimeout(3000);
+          const inv = await page.evaluate(() => {
+            const m = window.JB.matrix.data;
+            let densOk = true;
+            for (let i = 0; i < m.B; i++) for (let j = 0; j < m.B; j++) {
+              const c = m.count[i * m.B + j];
+              const p = i === j ? (m.binSize[i] * (m.binSize[i] - 1)) / 2 : m.binSize[i] * m.binSize[j];
+              if (Math.abs(m.density[i * m.B + j] - (p > 0 ? c / p : 0)) > 1e-6) densOk = false;
+              if (m.density[i * m.B + j] !== m.density[j * m.B + i]) densOk = false;
+            }
+            return { ...m.invariants, densOk, B: m.B, maxRho: m.maxRho, macroSum: m.macroCount.reduce((s, r, a) => s + r.reduce((t, v, b) => t + (a <= b ? v : 0), 0), 0) };
+          });
+          ok(inv.nodes === 1279 && inv.edges === 2771 && inv.selfLoops === 0 && inv.binSizeSum === 1279 && inv.symmetric && inv.edgeConserved && inv.macroConserved && inv.densOk && inv.B === 20 && inv.macroSum === 2771, 'matrix invariants verified', inv);
+
+          // Touch targets >= 44x44 and controls strictly outside .field surface at desktop & mobile
+          for (const vw of [1440, 390, 320]) {
+            await page.setViewportSize({ width: vw, height: 860 });
+            await page.waitForTimeout(180);
+            const geo = await page.evaluate(() => {
+              const f = document.querySelector('.field').getBoundingClientRect();
+              const btns = [...document.querySelectorAll('.net-ctl button')].filter(b => b.checkVisibility());
+              return {
+                fieldBottom: f.bottom,
+                minTop: Math.min(...btns.map(b => b.getBoundingClientRect().top)),
+                minW: Math.min(...btns.map(b => b.getBoundingClientRect().width)),
+                minH: Math.min(...btns.map(b => b.getBoundingClientRect().height))
+              };
+            });
+            ok(geo.minTop >= geo.fieldBottom - 1 && geo.minW >= 44 && geo.minH >= 44, `matrix controls clear field and >=44px at ${vw}px`, geo);
+          }
+          await page.setViewportSize({ width: 1440, height: 900 });
+          await page.waitForTimeout(200);
+
+          // Scoped keyboard: Space/R/Escape on unrelated body does not toggle matrix
+          await page.evaluate(() => document.body.focus());
+          await page.keyboard.press('r');
+          await page.keyboard.press(' ');
+          ok((await page.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'global Space/R do not hijack matrix');
+
+          // Graph -> Matrix -> Pause -> Theme toggle preserves paused state -> Resume -> Settle
+          await page.click('[data-net-view="matrix"]');
+          await page.evaluate(() => new Promise(res => requestAnimationFrame(() => requestAnimationFrame(() => {
+            const b = document.querySelector('[data-net-pause]');
+            if (b && !b.hidden) b.click();
+            res();
+          }))));
+          const pPaused = await page.evaluate(() => window.JB.heroMatrixState());
+          ok(pPaused.paused && pPaused.p > 0 && pPaused.p < 1, 'matrix transition pauses mid-flight', pPaused);
+          await page.click('#themeToggle');
+          await page.waitForTimeout(250);
+          const pAfterTheme = await page.evaluate(() => window.JB.heroMatrixState());
+          ok(pAfterTheme.paused && Math.abs(pAfterTheme.p - pPaused.p) < 0.01, 'explicit pause preserved across theme change', pAfterTheme);
+          await page.click('[data-net-pause]');
+          await page.waitForTimeout(1400);
+          const pDone = await page.evaluate(() => window.JB.heroMatrixState());
+          ok(pDone.p === 1 && !pDone.running && !pDone.paused, 'matrix settles cleanly at p=1', pDone);
+
+          // Zero idle rAF when settled
+          const idleRafs = await page.evaluate(() => new Promise(res => {
+            let c = 0; const orig = requestAnimationFrame;
+            window.requestAnimationFrame = cb => { c++; return orig(cb); };
+            setTimeout(() => { window.requestAnimationFrame = orig; res(c); }, 300);
+          }));
+          ok(idleRafs === 0, 'zero idle redraws while matrix settled', idleRafs);
+
+          // Matrix stays inside .field (never viewport-centered across hero text)
+          const boundsOk = await page.evaluate(() => {
+            const heroText = document.querySelector('.hero-t').getBoundingClientRect();
+            const f = document.querySelector('.field').getBoundingClientRect();
+            const L = window.JB.heroMatrixState().layout;
+            return { x0: L.x0, fieldLeft: f.left, heroTextRight: heroText.right, rightEdge: L.x0 + L.side, fieldRight: f.right };
+          });
+          ok(boundsOk.x0 >= boundsOk.heroTextRight - 2 && boundsOk.x0 >= boundsOk.fieldLeft && boundsOk.rightEdge <= boundsOk.fieldRight + 2, 'matrix contained inside .field and clear of hero text', boundsOk);
+
+          // Accessible 4x4 table opens and closes with Escape
+          await page.click('[data-net-table]');
+          ok(await page.locator('#matrixTable tbody tr').count() === 4 && await page.locator('#matrixTable td').count() === 17, 'accessible 4x4 density table populated');
+          await page.keyboard.press('Escape');
+          ok(await page.locator('#matrixTableWrap').isHidden(), 'Escape closes density table');
+
+          // Topic button takes strict precedence and keeps .ev exclusive
+          await page.click('[data-show="research"]');
+          await page.waitForTimeout(650);
+          const topicState = await page.evaluate(() => window.JB.heroMatrixState());
+          ok(topicState.p === 0 && topicState.category === 'research' && Math.abs(topicState.dim - 0.17) < 0.01 && await page.evaluate(() => document.querySelector('.hero-c .ev').textContent === ''), 'topic button suspends matrix and keeps .ev exclusive', topicState);
+          await page.click('[data-show="research"]');
+          await page.waitForTimeout(600);
+
+          // Repeated Matrix -> Graph transitions + scroll handoff resets matrix
+          await page.click('[data-net-view="matrix"]');
+          await page.waitForTimeout(1300);
+          await page.click('[data-net-view="graph"]');
+          await page.waitForTimeout(1300);
+          ok((await page.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'repeated matrix-to-graph transition returns to p=0');
+          await page.click('[data-net-view="matrix"]');
+          await page.waitForTimeout(1300);
+          await page.evaluate(() => scrollTo(0, document.querySelector('.areas').offsetTop));
+          await page.waitForTimeout(300);
+          ok((await page.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'scrolling into .band restores graph state');
+          ok(!page.problems.length, 'matrix lifecycle has zero errors', page.problems);
+          await done(page);
+
+          // Canvas 2D failure fallback
+          const fb = await open('/');
+          await fb.addInitScript(() => { HTMLCanvasElement.prototype.getContext = () => null; });
+          await fb.goto(BASE + '/', { waitUntil: 'load' });
+          await fb.waitForTimeout(200);
+          ok(await fb.locator('.field .net-fallback').count() === 1 && await fb.locator('.net-ctl').isHidden(), 'canvas failure shows static fallback and hides controls');
+          await done(fb);
         })(),
         (async () => { /* explorers and cases */
           for (const url of ['/research/', '/publications/']) {

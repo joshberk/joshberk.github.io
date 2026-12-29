@@ -186,7 +186,24 @@
     position: static;
     min-height: 0;
     justify-items: start;
-    padding: 0 0 22px;
+    gap: 8px;
+    padding: 10px 0 22px;
+  }
+  .net-ctl {
+    justify-content: flex-start;
+    width: 100%;
+  }
+  .net-seg {
+    order: -1;
+  }
+  .net-readout {
+    text-align: left;
+  }
+  .mat-wrap {
+    position: static;
+    width: 100%;
+    margin: 4px 0;
+    box-shadow: none;
   }
   .hero-c .cap {
     text-align: left;

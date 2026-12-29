@@ -27,7 +27,7 @@
 }
 .field {
   position: absolute;
-  inset: 14px 0 96px;
+  inset: 14px 0 144px;
 }
 .field::before,
 .xp-p::before {
@@ -43,11 +43,115 @@
   inset: auto 0 0;
   display: grid;
   justify-items: end;
-  gap: 2px;
+  gap: 4px;
   padding-right: calc(var(--g) * 0.35);
-  min-height: 86px;
+  min-height: 134px;
   align-content: end;
   padding-bottom: 12px;
+}
+.net-ctl {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 6px 8px;
+}
+.net-seg {
+  display: inline-flex;
+  border: 1px solid var(--rule);
+  background: var(--sf);
+  order: 2;
+}
+.net-seg button {
+  min-height: 44px;
+  min-width: 66px;
+  padding: 0 14px;
+  font: 500 13px/1 var(--mono);
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+.net-seg button + button {
+  border-left: 1px solid var(--line);
+}
+.net-seg button:hover {
+  color: var(--ac);
+}
+.net-seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.net-act {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  background: var(--sf);
+  font: 500 13px/1 var(--mono);
+  color: var(--ink);
+}
+.net-act:hover {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+.net-act[aria-pressed="true"],
+.net-act[aria-expanded="true"] {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+.net-readout {
+  font: 400 12.5px/1.4 var(--mono);
+  color: var(--ink);
+  text-align: right;
+}
+.mat-wrap {
+  position: absolute;
+  right: calc(var(--g) * 0.35);
+  bottom: 100%;
+  margin-bottom: 8px;
+  z-index: 6;
+  width: 560px;
+  max-width: 100%;
+  background: var(--sf);
+  border: 1px solid var(--rule);
+  padding: 14px 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+}
+.mat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.mat-title {
+  font: 600 12px/1.2 var(--mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.mat-close {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  font: 500 12.5px/1 var(--mono);
+}
+.mat-close:hover {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+.mat-wrap .tw {
+  overflow-x: auto;
+}
+.mat-wrap table {
+  min-width: 440px;
+  font-size: 13px;
+}
+.mat-wrap caption {
+  text-align: left;
+  font: 400 12px/1.4 var(--mono);
+  color: var(--mute);
+  margin-bottom: 8px;
 }
 .hero-c .ev {
   font-size: 15px;
