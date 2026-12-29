@@ -64,6 +64,12 @@ picture {
   display: none;
 }
 
+// an empty corner cell in a heading row is a td, but looks like its neighbours
+.tw thead td {
+  border-bottom: 1.5px solid var(--ink);
+  padding: 10px 18px 10px 0;
+  vertical-align: bottom;
+}
 // Rouge wraps each code block; same size as the block so its spacing matches
 .prose div.highlighter-rouge {
   font-size: 14.5px;
