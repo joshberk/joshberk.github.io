@@ -251,7 +251,10 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
           const pAfterTheme = await page.evaluate(() => window.JB.heroMatrixState());
           ok(pAfterTheme.paused && Math.abs(pAfterTheme.p - pPaused.p) < 0.01, 'explicit pause preserved across theme change', pAfterTheme);
           await page.click('[data-net-pause]');
-          await page.waitForTimeout(1400);
+          await page.waitForFunction(() => {
+            const s = window.JB.heroMatrixState();
+            return s.p === 1 && !s.running && !s.paused && !s.prepPending;
+          }, null, { timeout: 10000 });
           const pDone = await page.evaluate(() => window.JB.heroMatrixState());
           ok(pDone.p === 1 && !pDone.running && !pDone.paused && !pDone.prepPending, 'matrix settles cleanly at p=1 with zero pending prep', pDone);
 
@@ -313,17 +316,88 @@ const ok = (cond, name, detail) => { if (cond) passed++; else { failed.push(name
 
           // Repeated Matrix -> Graph transitions + scroll handoff resets matrix
           await page.click('[data-net-view="matrix"]');
-          await page.waitForTimeout(1300);
+          await page.waitForFunction(() => window.JB.heroMatrixState().p === 1 && !window.JB.heroMatrixState().running, null, { timeout: 10000 });
           await page.click('[data-net-view="graph"]');
-          await page.waitForTimeout(1300);
+          await page.waitForFunction(() => window.JB.heroMatrixState().p === 0 && !window.JB.heroMatrixState().running, null, { timeout: 10000 });
           ok((await page.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'repeated matrix-to-graph transition returns to p=0');
           await page.click('[data-net-view="matrix"]');
-          await page.waitForTimeout(1300);
+          await page.waitForFunction(() => window.JB.heroMatrixState().p === 1 && !window.JB.heroMatrixState().running, null, { timeout: 10000 });
+          // Verify desktop (>980px) keeps text Table button and hides SVG icon
+          for (const dw of [981, 1440]) {
+            await page.setViewportSize({ width: dw, height: 900 });
+            await page.waitForTimeout(150);
+            const deskCtl = await page.evaluate(() => {
+              const ico = document.querySelector('.net-ico');
+              const lbl = document.querySelector('.net-lbl');
+              const rst = document.querySelector('[data-net-reset]');
+              return { icoVis: ico.checkVisibility(), lblVis: lbl.checkVisibility(), rstVis: rst.checkVisibility() };
+            });
+            ok(!deskCtl.icoVis && deskCtl.lblVis && deskCtl.rstVis, `desktop controls preserved at ${dw}px`, deskCtl);
+          }
+          await page.setViewportSize({ width: 1440, height: 900 });
           await page.evaluate(() => scrollTo(0, document.querySelector('.areas').offsetTop));
           await page.waitForTimeout(300);
           ok((await page.evaluate(() => window.JB.heroMatrixState().p)) === 0, 'scrolling into .band restores graph state');
           ok(!page.problems.length, 'matrix lifecycle has zero errors', page.problems);
           await done(page);
+
+          // Mobile (<=980px) graph controls: centered single row, Pause/Reset hidden, 44x44 SVG Table icon, zero shift
+          const mobCtl = await open('/', { viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+          for (const [vw, vh] of [[320, 740], [360, 800], [375, 812], [390, 844], [393, 851], [430, 932], [768, 1024], [980, 900], [844, 390]]) {
+            await mobCtl.setViewportSize({ width: vw, height: vh });
+            await mobCtl.click('[data-net-view="graph"]');
+            await mobCtl.waitForTimeout(80);
+            const gState = await mobCtl.evaluate(() => {
+              const ctl = document.querySelector('.net-ctl').getBoundingClientRect();
+              const seg = document.querySelector('.net-seg').getBoundingClientRect();
+              return { ctlCenter: (ctl.left + ctl.right) / 2, segCenter: (seg.left + seg.right) / 2, segLeft: seg.left };
+            });
+            await mobCtl.click('[data-net-view="matrix"]');
+            await mobCtl.waitForTimeout(80);
+            const mState = await mobCtl.evaluate(() => {
+              const ctl = document.querySelector('.net-ctl').getBoundingClientRect();
+              const seg = document.querySelector('.net-seg').getBoundingClientRect();
+              const btns = [...document.querySelectorAll('.net-ctl button')].filter(b => b.checkVisibility());
+              const tops = btns.map(b => b.getBoundingClientRect().top);
+              const tbl = document.querySelector('[data-net-table]');
+              const tr = tbl.getBoundingClientRect();
+              return {
+                segLeft: seg.left,
+                segCenter: (seg.left + seg.right) / 2,
+                ctlCenter: (ctl.left + ctl.right) / 2,
+                overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+                rowSpread: Math.max(...tops) - Math.min(...tops),
+                count: btns.length,
+                pauseVis: document.querySelector('[data-net-pause]').checkVisibility(),
+                resetVis: document.querySelector('[data-net-reset]').checkVisibility(),
+                icoVis: document.querySelector('.net-ico').checkVisibility(),
+                lblVis: document.querySelector('.net-lbl').checkVisibility(),
+                tblW: Math.round(tr.width), tblH: Math.round(tr.height),
+                aria: tbl.getAttribute('aria-label'),
+                minW: Math.min(...btns.map(b => b.getBoundingClientRect().width)),
+                minH: Math.min(...btns.map(b => b.getBoundingClientRect().height))
+              };
+            });
+            const shiftX = Math.abs(mState.segLeft - gState.segLeft);
+            const centerErr = Math.abs(mState.segCenter - mState.ctlCenter);
+            ok(
+              mState.overflow <= 0 && mState.rowSpread <= 1 && mState.count === 3 &&
+              !mState.pauseVis && !mState.resetVis && mState.icoVis && !mState.lblVis &&
+              mState.tblW === 44 && mState.tblH === 44 && /^Table/.test(mState.aria || '') &&
+              mState.minW >= 44 && mState.minH >= 44 && shiftX <= 0.5 && centerErr <= 1,
+              `mobile graph controls clean at ${vw}x${vh}`,
+              { ...mState, shiftX, centerErr }
+            );
+          }
+          // Icon opens table and bin selectors still work on mobile
+          await mobCtl.setViewportSize({ width: 390, height: 844 });
+          await mobCtl.click('[data-net-table]');
+          await mobCtl.selectOption('#matBinRow', '0');
+          await mobCtl.selectOption('#matBinCol', '18');
+          const mProbe = await mobCtl.innerText('#matProbeOut');
+          ok(await mobCtl.locator('#matrixTableWrap').isVisible() && /2 of 4,209 pairs/.test(mProbe), 'mobile SVG table icon opens density table and bin lookup', mProbe);
+          await mobCtl.click('[data-net-table-close]');
+          await done(mobCtl);
 
           // Mobile offscreen paint gate: hovering .three / .cases below hero must not repaint #net
           const mob = await open('/', { viewport: { width: 390, height: 844 } });
