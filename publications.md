@@ -7,7 +7,6 @@ scripts: [network-data, network, relationships, explorer]
 
 {% comment %}
   Publications redesign (2026-10-26), designer layout in site colours.
-  Open items: malware-lab month ([Month 2026] in the mock).
   XL-I2P CSET entry, Google Scholar / ORCID lines, and the DOI /
   BibTeX placeholder lines were removed 2026-10-26 (Scholar, ORCID,
   paper DOIs and BibTeX to be added when DJ Breezy supplies them).
@@ -90,7 +89,7 @@ scripts: [network-data, network, relationships, explorer]
             <li class="cite"><div class="cs"></div>
               <div>
                 <h3><a href="{{ '/research/malware-reversing-lab/' | relative_url }}">Building a malware reversing lab on Proxmox</a></h3>
-                <p>Lab write-up · [Month 2026]</p>
+                <p>Lab write-up · March 26, 2026</p>
               </div>
             </li>
             <li class="cite"><div class="cs"></div>
