@@ -34,6 +34,14 @@ scripts: [network-data, network, relationships, explorer]
         <div class="sec-b">
           <ol class="cites">
             <li class="cite"><div class="cs">
+                <span class="st st-published">Published</span></div>
+              <div>
+                <h3>Benchmarking Privacy Nudge Design Across 14 Digital Platforms: A Validated Instrument and Classroom Framework for Cybersecurity and IT Education</h3>
+                <p>Conference paper · Third author · Nov 2026.</p>
+              </div>
+              <p class="ca"><a href="https://doi.org/10.1145/3857770.3858251" rel="noopener noreferrer">10.1145/3857770.3858251</a></p>
+            </li>
+            <li class="cite"><div class="cs">
                 <span class="st st-accepted">Accepted</span></div>
               <div>
                 <h3>A Behavioral Temporal Graph Neural Network Framework for Detecting Botnets</h3>
@@ -99,6 +107,7 @@ scripts: [network-data, network, relationships, explorer]
     <aside>
       <section>
         <h3>At a glance</h3>
+        <p class="sr"><span>Published papers</span><strong>1</strong></p>
         <p class="sr"><span>Accepted papers</span><strong>2</strong></p>
         <p class="sr"><span>Open datasets</span><strong>1</strong></p>
       </section>
