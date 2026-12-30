@@ -97,6 +97,10 @@ description: "Resume of Joshua Offe Berkoh — cyber threat intelligence, threat
       <div class="sec-b">
         <ol class="cites">
           <li class="cite"><div class="cs">
+              <span class="st st-published">Published</span></div>
+            <p class="rd"><strong>Benchmarking Privacy Nudge Design Across 14 Digital Platforms: A Validated Instrument and Classroom Framework for Cybersecurity and IT Education.</strong> Conference paper, 2026. Third author. <a href="https://doi.org/10.1145/3857770.3858251">doi.org/10.1145/3857770.3858251</a></p>
+          </li>
+          <li class="cite"><div class="cs">
               <span class="st st-accepted">Accepted</span></div>
             <p class="rd"><strong>A Behavioral Temporal Graph Neural Network Framework for Detecting Botnets.</strong> <em>IEEE iThings</em>, 2026. Second author.</p>
           </li>
