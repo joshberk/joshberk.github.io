@@ -158,7 +158,7 @@ scripts: [network-data, network, network-matrix, relationships, home]
     <section class="now">
         <div class="rd-section-head"><h3>Now</h3><span class="rd-muted">Updated Dec 2026</span></div>
         <ul class="rd-now">
-          <li><span>I2P Study 2: eepsite churn and link-graph change<br><span class="rd-muted">Collecting now, so far: 35,360 eepsites tracked, 87,555 pages fetched, 2,342,736 hyperlinks mapped, 3,207,855 network observations</span></span><span class="rd-status">In progress</span></li>
+          <li><span>I2P Study 2: eepsite churn and link-graph change<br><span class="rd-muted">Collecting now, so far: 35,374 eepsites tracked, 87,801 pages fetched, 2,357,371 hyperlinks mapped, 3,221,214 network observations</span></span><span class="rd-status">In progress</span></li>
           <li><span>Valdoria Votes, Part 2</span><span class="rd-status">Writing</span></li>
           <li><span>Practical Detection Engineering study</span><span class="rd-status">Studying</span></li>
         </ul>
