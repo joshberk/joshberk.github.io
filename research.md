@@ -65,10 +65,6 @@ scripts: [network-data, network, relationships, explorer]
             <dt>Code</dt>
             <dd><a href="https://github.com/joshberk/XL-I2P-Study2">GitHub repository</a></dd>
           </div>
-          <div>
-            <dt>Target</dt>
-            <dd>[Expected completion]</dd>
-          </div>
         </dl>
       </li>
       <li class="s2"><div class="stn" aria-hidden="true">
@@ -76,12 +72,6 @@ scripts: [network-data, network, relationships, explorer]
         <p class="sn"><b>Study 3</b><span class="st st-planned">Planned</span></p>
         <h3>Generalizing to Tor and Freenet</h3>
         <p class="rd q">Do the same collection methods and graph findings carry over to other anonymity networks?</p>
-        <dl>
-          <div>
-            <dt>Start</dt>
-            <dd>[Planned start]</dd>
-          </div>
-        </dl>
       </li>
     </ol>
   </section>

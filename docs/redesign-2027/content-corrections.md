@@ -5,7 +5,6 @@ has been changed**.
 
 | Page | Finding |
 |---|---|
-| Research | Study 2 shows the placeholder "[Expected completion]", Study 3 "[Planned start]" |
 | Investigations | Listed reading times differ from the reports: Solvi 11 / 10, Encryptodera 9 / 8, Valdoria 8 / 7, Flare 9, 8, 14 / 8, 7, 13 (total 31 / 28) |
 | Valdoria Votes | The scheduled task runs "every 5 hours" in the text but "every 5 minutes" in the ATT&CK table |
 | Valdoria Votes | Section numbers go from 3 to 5 |
