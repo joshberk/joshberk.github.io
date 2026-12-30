@@ -39,7 +39,7 @@ scripts: [network-data, network, network-matrix, relationships, home]
           </span>
           <button type="button" class="net-act" data-net-pause hidden>Pause</button>
           <button type="button" class="net-act" data-net-reset hidden>Reset</button>
-          <button type="button" class="net-act" data-net-table aria-expanded="false" aria-controls="matrixTableWrap" hidden>Table</button>
+          <button type="button" class="net-act net-table-btn" data-net-table aria-label="Table: community densities" aria-expanded="false" aria-controls="matrixTableWrap" hidden><svg class="net-ico" viewBox="0 0 20 20" width="20" height="20" aria-hidden="true" focusable="false"><path d="M2.5 5.5a1.5 1.5 0 0 1 1.5-1.5h12a1.5 1.5 0 0 1 1.5 1.5V8h-15z" fill="currentColor" opacity="0.22"/><rect x="2.5" y="4" width="15" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 8h15M2.5 12h15M7.5 8v8M12.5 8v8" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="net-lbl">Table</span></button>
         </div>
         <div id="matrixTableWrap" class="mat-wrap" hidden>
           <div class="mat-head">

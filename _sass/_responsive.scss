@@ -208,16 +208,49 @@
   .hero-c {
     position: static;
     min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 8px;
     padding: 10px 0 22px;
   }
   .net-ctl {
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: minmax(0, 44px) auto 44px;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
     width: 100%;
   }
   .net-seg {
-    order: -1;
+    grid-column: 2;
+    order: 0;
+    justify-self: center;
+    flex-wrap: nowrap;
+  }
+  .net-seg button {
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  [data-net-pause],
+  [data-net-reset] {
+    display: none;
+  }
+  .net-table-btn:not([hidden]) {
+    grid-column: 3;
+    justify-self: start;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .net-ico {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .net-lbl {
+    display: none;
   }
   .net-readout {
     text-align: left;
@@ -225,6 +258,7 @@
   .mat-wrap {
     position: static;
     width: 100%;
+    min-width: 0;
     margin: 4px 0;
     box-shadow: none;
   }
